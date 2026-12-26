@@ -1,0 +1,72 @@
+{
+ "actions": [],
+ "creation": "2026-12-27 00:05:00.000000",
+ "doctype": "DocType",
+ "editable_grid": 1,
+ "engine": "InnoDB",
+ "field_order": [
+  "slot_number",
+  "item_code",
+  "item_name",
+  "item_type",
+  "qty",
+  "tester_qty"
+ ],
+ "fields": [
+  {
+   "fieldname": "slot_number",
+   "fieldtype": "Int",
+   "in_list_view": 1,
+   "label": "Slot #",
+   "reqd": 1
+  },
+  {
+   "fieldname": "item_code",
+   "fieldtype": "Link",
+   "in_list_view": 1,
+   "label": "Item",
+   "options": "Item",
+   "reqd": 1
+  },
+  {
+   "fieldname": "item_name",
+   "fieldtype": "Data",
+   "in_list_view": 1,
+   "label": "Item Name"
+  },
+  {
+   "fieldname": "item_type",
+   "fieldtype": "Select",
+   "in_list_view": 1,
+   "label": "Category",
+   "options": "Pocket\nMini"
+  },
+  {
+   "description": "Total pieces in this slot, including testers.",
+   "fieldname": "qty",
+   "fieldtype": "Int",
+   "in_list_view": 1,
+   "label": "Total Qty",
+   "reqd": 1
+  },
+  {
+   "default": "0",
+   "description": "Number of testers included within Total Qty.",
+   "fieldname": "tester_qty",
+   "fieldtype": "Int",
+   "in_list_view": 1,
+   "label": "Included Testers"
+  }
+ ],
+ "istable": 1,
+ "links": [],
+ "modified": "2026-12-27 00:05:00.000000",
+ "modified_by": "Administrator",
+ "module": "MiniPerfumes CRM",
+ "name": "Preset Version Slot",
+ "owner": "Administrator",
+ "permissions": [],
+ "sort_field": "slot_number",
+ "sort_order": "ASC",
+ "states": []
+}

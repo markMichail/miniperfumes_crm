@@ -1,0 +1,311 @@
+from __future__ import annotations
+
+import copy
+import sys
+import types
+from types import SimpleNamespace
+from typing import Any
+
+
+def install_frappe_stub():
+    """Install (or return existing) in-memory Frappe stub for fast standalone unit tests."""
+    existing = sys.modules.get("frappe")
+    if existing is not None and getattr(existing, "_is_mp_stub", False):
+        return existing
+
+    class PermissionError(Exception):
+        pass
+
+    class ValidationError(Exception):
+        pass
+
+    class Document:
+        def __init__(self, **kwargs):
+            self._is_new = False
+            self._before_save = None
+            for k, v in kwargs.items():
+                setattr(self, k, v)
+
+        def is_new(self) -> bool:
+            return bool(self._is_new)
+
+        def get(self, key: str, default: Any = None) -> Any:
+            return getattr(self, key, default)
+
+        def set(self, key: str, value: Any) -> None:
+            setattr(self, key, value)
+
+        def get_doc_before_save(self):
+            return self._before_save
+
+        def as_dict(self) -> dict[str, Any]:
+            return {
+                k: copy.deepcopy(v)
+                for k, v in self.__dict__.items()
+                if not k.startswith("_")
+            }
+
+    def _matches_filters(row: dict[str, Any], filters: dict[str, Any] | None) -> bool:
+        if not filters:
+            return True
+        for k, expected in filters.items():
+            actual = row.get(k)
+            if isinstance(expected, (list, tuple)) and len(expected) == 2:
+                op, val = expected
+                if op == "!=":
+                    if actual == val:
+                        return False
+                elif op == "in":
+                    if actual not in val:
+                        return False
+                elif op == "=":
+                    if actual != val:
+                        return False
+            else:
+                if actual != expected:
+                    return False
+        return True
+
+    class FakeDB:
+        def __init__(self):
+            self._savepoints: dict[str, tuple[dict, dict, dict]] = {}
+            self._seq: dict[str, int] = {}
+            self.reset()
+
+        def reset(self):
+            self._savepoints = {}
+            self._seq = {}
+            self.tables: dict[str, dict[str, dict[str, Any]]] = {
+                "User": {
+                    "admin@miniperfumes.se": {"name": "admin@miniperfumes.se", "full_name": "Askar", "enabled": 1},
+                    "sales1@miniperfumes.se": {"name": "sales1@miniperfumes.se", "full_name": "Miros", "enabled": 1},
+                    "warehouse@miniperfumes.se": {"name": "warehouse@miniperfumes.se", "full_name": "Lager", "enabled": 1},
+                    "disabled@miniperfumes.se": {"name": "disabled@miniperfumes.se", "full_name": "Disabled", "enabled": 0},
+                },
+                "CRM User Permission": {},
+                "CRM Idempotency Key": {},
+                "Customer Company": {},
+                "Customer": {},
+                "Item": {},
+                "Item Barcode": {},
+                "Item Price": {},
+                "Container Template": {},
+                "Order Preset": {},
+                "Order Preset Item": {},
+                "Preset Configuration Version": {},
+                "Preset Version Slot": {},
+                "Sales Order Item": {},
+                "Delivery Note Item": {},
+            }
+            self.singles: dict[str, dict[str, Any]] = {
+                "MiniPerfumes Settings": {
+                    "default_warehouse": "Main warehouse - LV",
+                    "allowed_trial_days": "30,60",
+                    "default_sales_payment_days": 30,
+                    "default_settlement_payment_days": 10,
+                    "enable_outbound_email": 0,
+                }
+            }
+
+        def next_name(self, doctype: str, prefix: str) -> str:
+            self._seq[doctype] = self._seq.get(doctype, 0) + 1
+            return f"{prefix}-{self._seq[doctype]:05d}"
+
+        def savepoint(self, name: str):
+            self._savepoints[name] = (
+                copy.deepcopy(self.tables),
+                copy.deepcopy(self.singles),
+                copy.deepcopy(self._seq),
+            )
+
+        def rollback(self, save_point: str | None = None):
+            if save_point and save_point in self._savepoints:
+                tables, singles, seq = self._savepoints[save_point]
+                self.tables = copy.deepcopy(tables)
+                self.singles = copy.deepcopy(singles)
+                self._seq = copy.deepcopy(seq)
+
+        def get_single_value(self, doctype: str, fieldname: str):
+            return self.singles.get(doctype, {}).get(fieldname)
+
+        def exists(self, doctype: str, name: str) -> bool:
+            return name in self.tables.get(doctype, {})
+
+        def get_value(self, doctype: str, filters, fieldname, as_dict: bool = False):
+            table = self.tables.get(doctype, {})
+            row = None
+            if isinstance(filters, str):
+                row = table.get(filters)
+            elif isinstance(filters, dict):
+                for candidate in table.values():
+                    if _matches_filters(candidate, filters):
+                        row = candidate
+                        break
+            if row is None:
+                return None
+            if isinstance(fieldname, (list, tuple)):
+                result = {f: row.get(f) for f in fieldname}
+                return result if as_dict else tuple(result[f] for f in fieldname)
+            return row.get(fieldname)
+
+        def set_value(self, doctype: str, name: str, field_or_dict, value: Any = None, update_modified: bool = True):
+            row = self.tables.setdefault(doctype, {}).setdefault(name, {"name": name})
+            if isinstance(field_or_dict, dict):
+                row.update(field_or_dict)
+            else:
+                row[field_or_dict] = value
+
+    fake_db = FakeDB()
+    sent_emails: list[dict] = []
+    user_roles: dict[str, list[str]] = {
+        "admin@miniperfumes.se": ["System Manager"],
+        "sales1@miniperfumes.se": ["Sales Person"],
+        "warehouse@miniperfumes.se": ["Stock User"],
+        "disabled@miniperfumes.se": ["Sales Person"],
+    }
+
+    frappe_mod = types.ModuleType("frappe")
+    frappe_mod._is_mp_stub = True
+    frappe_mod.PermissionError = PermissionError
+    frappe_mod.ValidationError = ValidationError
+    frappe_mod.db = fake_db
+    frappe_mod.conf = {"enable_crm_outbound_email": 0}
+    frappe_mod.session = SimpleNamespace(user="Administrator")
+    frappe_mod._sent_emails = sent_emails
+    frappe_mod._user_roles = user_roles
+
+    def _throw(msg, exc=ValidationError):
+        raise exc(msg)
+
+    def _whitelist(*args, **kwargs):
+        def _dec(fn):
+            return fn
+        return _dec
+
+    def _get_roles(user=None):
+        return list(user_roles.get(user or frappe_mod.session.user, []))
+
+    def _sync_child_tables(doctype: str, name: str, data: dict[str, Any]):
+        if doctype == "Item" and "barcodes" in data:
+            # Replace Item Barcode rows for this parent
+            ib = fake_db.tables.setdefault("Item Barcode", {})
+            for k in [k for k, v in ib.items() if v.get("parent") == name]:
+                del ib[k]
+            for idx, b in enumerate(data.get("barcodes") or [], 1):
+                code = (b.get("barcode") or "").strip()
+                if code:
+                    row_id = f"{name}-BC-{idx}"
+                    ib[row_id] = {"name": row_id, "parent": name, "barcode": code}
+        if doctype == "Preset Configuration Version" and "slots" in data:
+            pvs = fake_db.tables.setdefault("Preset Version Slot", {})
+            for k in [k for k, v in pvs.items() if v.get("parent") == name]:
+                del pvs[k]
+            for idx, s in enumerate(data.get("slots") or [], 1):
+                row_id = f"{name}-SLOT-{idx}"
+                pvs[row_id] = {"name": row_id, "parent": name, **s}
+
+    def _make_doc_wrapper(doctype: str, initial: dict[str, Any] | None = None, is_new: bool = True):
+        class _Doc(Document):
+            def insert(self, ignore_permissions=False):
+                data = self.as_dict()
+                if doctype == "CRM Idempotency Key":
+                    name = data.get("idempotency_key")
+                elif doctype == "CRM User Permission":
+                    name = data.get("user")
+                elif doctype == "Item":
+                    name = data.get("item_code") or data.get("name")
+                elif doctype == "Customer":
+                    name = data.get("name") or data.get("customer_name")
+                elif doctype == "Order Preset":
+                    name = data.get("name") or data.get("preset_name")
+                elif doctype == "Customer Company":
+                    name = data.get("name") or fake_db.next_name(doctype, "COMP")
+                elif doctype == "Preset Configuration Version":
+                    name = data.get("name") or fake_db.next_name(doctype, "PCV")
+                else:
+                    name = data.get("name") or fake_db.next_name(doctype, "DOC")
+
+                self.name = name
+                data["name"] = name
+                if hasattr(self, "validate"):
+                    self.validate()
+                    data = self.as_dict()
+                    data["name"] = name
+
+                if name in fake_db.tables.setdefault(doctype, {}):
+                    raise ValidationError(f"Duplicate primary key: {name}")
+                fake_db.tables[doctype][name] = copy.deepcopy(data)
+                _sync_child_tables(doctype, name, data)
+                self._is_new = False
+                self._before_save = _Doc(**copy.deepcopy(data))
+                return self
+
+            def save(self, ignore_permissions=False):
+                if self._is_new:
+                    return self.insert(ignore_permissions=ignore_permissions)
+                if hasattr(self, "validate"):
+                    self.validate()
+                data = self.as_dict()
+                fake_db.tables.setdefault(doctype, {})[self.name] = copy.deepcopy(data)
+                _sync_child_tables(doctype, self.name, data)
+                self._before_save = _Doc(**copy.deepcopy(data))
+                return self
+
+        d = _Doc(**copy.deepcopy(initial or {}))
+        d._doctype = doctype
+        d._is_new = is_new
+        if not is_new and initial is not None:
+            d._before_save = _Doc(**copy.deepcopy(initial))
+        return d
+
+    def _new_doc(doctype: str):
+        return _make_doc_wrapper(doctype, initial={}, is_new=True)
+
+    def _get_doc(doctype: str, name: str):
+        table = fake_db.tables.get(doctype, {})
+        if name not in table:
+            raise ValidationError(f"{doctype} '{name}' not found")
+        return _make_doc_wrapper(doctype, initial=table[name], is_new=False)
+
+    def _get_all(
+        doctype: str,
+        filters: dict[str, Any] | None = None,
+        fields: list[str] | None = None,
+        order_by: str | None = None,
+        limit_page_length: int | None = None,
+    ):
+        rows = [
+            copy.deepcopy(r)
+            for r in fake_db.tables.get(doctype, {}).values()
+            if _matches_filters(r, filters)
+        ]
+        if order_by:
+            parts = order_by.strip().split()
+            key_field = parts[0]
+            reverse = len(parts) > 1 and parts[1].lower() == "desc"
+            rows.sort(key=lambda r: (r.get(key_field) is None, r.get(key_field)), reverse=reverse)
+        if limit_page_length is not None:
+            rows = rows[: int(limit_page_length)]
+        if fields:
+            return [{f: r.get(f) for f in fields} for r in rows]
+        return rows
+
+    def _sendmail(**kwargs):
+        sent_emails.append(kwargs)
+
+    frappe_mod.throw = _throw
+    frappe_mod.whitelist = _whitelist
+    frappe_mod.get_roles = _get_roles
+    frappe_mod.new_doc = _new_doc
+    frappe_mod.get_doc = _get_doc
+    frappe_mod.get_all = _get_all
+    frappe_mod.sendmail = _sendmail
+
+    model_mod = types.ModuleType("frappe.model")
+    doc_mod = types.ModuleType("frappe.model.document")
+    doc_mod.Document = Document
+
+    sys.modules["frappe"] = frappe_mod
+    sys.modules["frappe.model"] = model_mod
+    sys.modules["frappe.model.document"] = doc_mod
+    return frappe_mod

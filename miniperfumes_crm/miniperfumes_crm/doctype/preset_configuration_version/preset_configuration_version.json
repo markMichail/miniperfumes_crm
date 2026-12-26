@@ -1,0 +1,154 @@
+{
+ "actions": [],
+ "autoname": "format:PCV-{######}",
+ "creation": "2026-12-27 00:05:00.000000",
+ "doctype": "DocType",
+ "engine": "InnoDB",
+ "field_order": [
+  "identity_section",
+  "order_preset",
+  "version_number",
+  "config_barcode",
+  "contents_hash",
+  "column_break_identity",
+  "container_template",
+  "pricing_mode",
+  "price_sek",
+  "price_dkk",
+  "is_current",
+  "slots_section",
+  "slots"
+ ],
+ "fields": [
+  {
+   "fieldname": "identity_section",
+   "fieldtype": "Section Break",
+   "label": "Immutable Configuration Identity"
+  },
+  {
+   "fieldname": "order_preset",
+   "fieldtype": "Link",
+   "in_list_view": 1,
+   "label": "Order Preset",
+   "options": "Order Preset",
+   "reqd": 1
+  },
+  {
+   "fieldname": "version_number",
+   "fieldtype": "Int",
+   "in_list_view": 1,
+   "label": "Version #",
+   "read_only": 1,
+   "reqd": 1
+  },
+  {
+   "description": "Permanent immutable configuration barcode. Never reassigned once minted.",
+   "fieldname": "config_barcode",
+   "fieldtype": "Data",
+   "in_list_view": 1,
+   "label": "Permanent Configuration Barcode",
+   "reqd": 1,
+   "search_index": 1,
+   "unique": 1
+  },
+  {
+   "fieldname": "contents_hash",
+   "fieldtype": "Data",
+   "label": "Contents SHA-256",
+   "read_only": 1,
+   "reqd": 1,
+   "search_index": 1
+  },
+  {
+   "fieldname": "column_break_identity",
+   "fieldtype": "Column Break"
+  },
+  {
+   "fieldname": "container_template",
+   "fieldtype": "Link",
+   "in_list_view": 1,
+   "label": "Container Template",
+   "options": "Container Template",
+   "reqd": 1
+  },
+  {
+   "default": "Fixed",
+   "fieldname": "pricing_mode",
+   "fieldtype": "Select",
+   "label": "Pricing Mode",
+   "options": "Calculated\nFixed"
+  },
+  {
+   "default": "0",
+   "fieldname": "price_sek",
+   "fieldtype": "Currency",
+   "label": "Snapshot Price (SEK)"
+  },
+  {
+   "default": "0",
+   "fieldname": "price_dkk",
+   "fieldtype": "Currency",
+   "label": "Snapshot Price (DKK)"
+  },
+  {
+   "default": "1",
+   "fieldname": "is_current",
+   "fieldtype": "Check",
+   "in_list_view": 1,
+   "label": "Is Current Version"
+  },
+  {
+   "fieldname": "slots_section",
+   "fieldtype": "Section Break",
+   "label": "Frozen Scent Slots"
+  },
+  {
+   "fieldname": "slots",
+   "fieldtype": "Table",
+   "label": "Slots",
+   "options": "Preset Version Slot",
+   "reqd": 1
+  }
+ ],
+ "links": [],
+ "modified": "2026-12-27 00:05:00.000000",
+ "modified_by": "Administrator",
+ "module": "MiniPerfumes CRM",
+ "name": "Preset Configuration Version",
+ "naming_rule": "Expression",
+ "owner": "Administrator",
+ "permissions": [
+  {
+   "create": 1,
+   "delete": 0,
+   "read": 1,
+   "role": "System Manager",
+   "write": 1
+  },
+  {
+   "create": 1,
+   "delete": 0,
+   "read": 1,
+   "role": "Manager",
+   "write": 1
+  },
+  {
+   "create": 0,
+   "delete": 0,
+   "read": 1,
+   "role": "Sales Person",
+   "write": 0
+  },
+  {
+   "create": 0,
+   "delete": 0,
+   "read": 1,
+   "role": "Stock User",
+   "write": 0
+  }
+ ],
+ "sort_field": "modified",
+ "sort_order": "DESC",
+ "states": [],
+ "track_changes": 1
+}

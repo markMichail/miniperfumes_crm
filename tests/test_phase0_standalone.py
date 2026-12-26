@@ -2,152 +2,12 @@ from __future__ import annotations
 
 import json
 import pathlib
-import sys
-import types
 import unittest
 from types import SimpleNamespace
 
+from tests.frappe_stub import install_frappe_stub
 
-def _install_frappe_stub():
-    """Install a lightweight in-memory Frappe stub so Phase 0 logic can be tested without a bench."""
-
-    class PermissionError(Exception):
-        pass
-
-    class ValidationError(Exception):
-        pass
-
-    class Document:
-        def __init__(self, **kwargs):
-            for k, v in kwargs.items():
-                setattr(self, k, v)
-
-    class FakeDB:
-        def __init__(self):
-            self.reset()
-
-        def reset(self):
-            self.tables: dict[str, dict[str, dict]] = {
-                "User": {
-                    "admin@miniperfumes.se": {"name": "admin@miniperfumes.se", "full_name": "Askar", "enabled": 1},
-                    "sales1@miniperfumes.se": {"name": "sales1@miniperfumes.se", "full_name": "Miros", "enabled": 1},
-                    "warehouse@miniperfumes.se": {"name": "warehouse@miniperfumes.se", "full_name": "Lager", "enabled": 1},
-                    "disabled@miniperfumes.se": {"name": "disabled@miniperfumes.se", "full_name": "Disabled", "enabled": 0},
-                },
-                "CRM User Permission": {},
-                "CRM Idempotency Key": {},
-            }
-            self.singles: dict[str, dict] = {
-                "MiniPerfumes Settings": {
-                    "default_warehouse": "Main warehouse - LV",
-                    "allowed_trial_days": "30,60",
-                    "default_sales_payment_days": 30,
-                    "default_settlement_payment_days": 10,
-                    "enable_outbound_email": 0,
-                }
-            }
-
-        def get_single_value(self, doctype: str, fieldname: str):
-            return self.singles.get(doctype, {}).get(fieldname)
-
-        def exists(self, doctype: str, name: str) -> bool:
-            return name in self.tables.get(doctype, {})
-
-        def get_value(self, doctype: str, filters, fieldname, as_dict: bool = False):
-            table = self.tables.get(doctype, {})
-            row = None
-            if isinstance(filters, str):
-                row = table.get(filters)
-            elif isinstance(filters, dict):
-                for candidate in table.values():
-                    if all(candidate.get(k) == v for k, v in filters.items()):
-                        row = candidate
-                        break
-            if row is None:
-                return None
-            if isinstance(fieldname, (list, tuple)):
-                result = {f: row.get(f) for f in fieldname}
-                return result if as_dict else tuple(result[f] for f in fieldname)
-            return row.get(fieldname)
-
-        def set_value(self, doctype: str, name: str, values: dict):
-            row = self.tables.setdefault(doctype, {}).setdefault(name, {"name": name})
-            row.update(values)
-
-    fake_db = FakeDB()
-    sent_emails: list[dict] = []
-    user_roles: dict[str, list[str]] = {
-        "admin@miniperfumes.se": ["System Manager"],
-        "sales1@miniperfumes.se": ["Sales Person"],
-        "warehouse@miniperfumes.se": ["Stock User"],
-        "disabled@miniperfumes.se": ["Sales Person"],
-    }
-
-    frappe_mod = types.ModuleType("frappe")
-    frappe_mod.PermissionError = PermissionError
-    frappe_mod.ValidationError = ValidationError
-    frappe_mod.db = fake_db
-    frappe_mod.conf = {"enable_crm_outbound_email": 0}
-    frappe_mod.session = SimpleNamespace(user="Administrator")
-    frappe_mod._sent_emails = sent_emails
-    frappe_mod._user_roles = user_roles
-
-    def _throw(msg, exc=ValidationError):
-        raise exc(msg)
-
-    def _whitelist(*args, **kwargs):
-        def _dec(fn):
-            return fn
-        return _dec
-
-    def _get_roles(user=None):
-        return list(user_roles.get(user or frappe_mod.session.user, []))
-
-    def _new_doc(doctype):
-        class _NewDoc:
-            def __init__(self):
-                self._doctype = doctype
-                self._is_new = True
-
-            def is_new(self):
-                return self._is_new
-
-            def insert(self, ignore_permissions=False):
-                data = {k: v for k, v in self.__dict__.items() if not k.startswith("_")}
-                name = data.get("idempotency_key") or data.get("user") or "DOC-1"
-                data["name"] = name
-                self.name = name
-                self._is_new = False
-                if name in fake_db.tables.setdefault(doctype, {}):
-                    raise ValidationError(f"Duplicate primary key: {name}")
-                fake_db.tables[doctype][name] = data
-                return self
-
-            def save(self, ignore_permissions=False):
-                return self.insert(ignore_permissions=ignore_permissions)
-
-        return _NewDoc()
-
-    def _sendmail(**kwargs):
-        sent_emails.append(kwargs)
-
-    frappe_mod.throw = _throw
-    frappe_mod.whitelist = _whitelist
-    frappe_mod.get_roles = _get_roles
-    frappe_mod.new_doc = _new_doc
-    frappe_mod.sendmail = _sendmail
-
-    model_mod = types.ModuleType("frappe.model")
-    doc_mod = types.ModuleType("frappe.model.document")
-    doc_mod.Document = Document
-
-    sys.modules["frappe"] = frappe_mod
-    sys.modules["frappe.model"] = model_mod
-    sys.modules["frappe.model.document"] = doc_mod
-    return frappe_mod
-
-
-frappe = _install_frappe_stub()
+frappe = install_frappe_stub()
 
 from miniperfumes_crm.api.bootstrap import get_crm_context  # noqa: E402
 from miniperfumes_crm.miniperfumes_crm.doctype.miniperfumes_settings.miniperfumes_settings import (  # noqa: E402
@@ -402,15 +262,14 @@ class TestPhase0SecurityAndPrimitives(unittest.TestCase):
             data = json.loads(p.read_text())
             self.assertIsNotNone(data)
 
-        # Verify custom_field fixture strictly contains our 3 additive custom_crm_version fields
+        # Verify custom_field fixture includes our 3 Phase 0 additive custom_crm_version fields
         cf_data = json.loads((root / "miniperfumes_crm" / "fixtures" / "custom_field.json").read_text())
-        self.assertEqual(
-            {item["name"] for item in cf_data},
+        self.assertTrue(
             {
                 "Sales Order-custom_crm_version",
                 "Delivery Note-custom_crm_version",
                 "Test Settlement-custom_crm_version",
-            },
+            }.issubset({item["name"] for item in cf_data})
         )
 
 

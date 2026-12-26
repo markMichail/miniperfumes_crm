@@ -1,0 +1,158 @@
+{
+ "actions": [],
+ "autoname": "format:COMP-{#####}",
+ "creation": "2026-12-27 00:05:00.000000",
+ "doctype": "DocType",
+ "engine": "InnoDB",
+ "field_order": [
+  "identity_section",
+  "company_name",
+  "country",
+  "org_no",
+  "normalized_org_no",
+  "column_break_identity",
+  "currency",
+  "default_price_list",
+  "needs_org_no_review",
+  "billing_section",
+  "billing_contact",
+  "billing_email",
+  "column_break_billing",
+  "billing_phone",
+  "billing_address"
+ ],
+ "fields": [
+  {
+   "fieldname": "identity_section",
+   "fieldtype": "Section Break",
+   "label": "Company Identity"
+  },
+  {
+   "fieldname": "company_name",
+   "fieldtype": "Data",
+   "in_list_view": 1,
+   "label": "Company Name",
+   "reqd": 1
+  },
+  {
+   "default": "Sweden",
+   "fieldname": "country",
+   "fieldtype": "Select",
+   "in_list_view": 1,
+   "label": "Country",
+   "options": "Sweden\nDenmark",
+   "reqd": 1
+  },
+  {
+   "fieldname": "org_no",
+   "fieldtype": "Data",
+   "in_list_view": 1,
+   "label": "Org. Number / CVR"
+  },
+  {
+   "fieldname": "normalized_org_no",
+   "fieldtype": "Data",
+   "label": "Normalized Org. Number",
+   "read_only": 1,
+   "search_index": 1
+  },
+  {
+   "fieldname": "column_break_identity",
+   "fieldtype": "Column Break"
+  },
+  {
+   "default": "SEK",
+   "fieldname": "currency",
+   "fieldtype": "Link",
+   "in_list_view": 1,
+   "label": "Currency",
+   "options": "Currency"
+  },
+  {
+   "default": "Standard Selling",
+   "fieldname": "default_price_list",
+   "fieldtype": "Link",
+   "label": "Default Price List",
+   "options": "Price List"
+  },
+  {
+   "default": "0",
+   "description": "Flagged automatically when created without an Org. Number / CVR during backfill.",
+   "fieldname": "needs_org_no_review",
+   "fieldtype": "Check",
+   "in_list_view": 1,
+   "label": "Needs Org. No Review"
+  },
+  {
+   "fieldname": "billing_section",
+   "fieldtype": "Section Break",
+   "label": "Billing Contact & Address"
+  },
+  {
+   "fieldname": "billing_contact",
+   "fieldtype": "Data",
+   "label": "Billing Contact Person"
+  },
+  {
+   "fieldname": "billing_email",
+   "fieldtype": "Data",
+   "label": "Billing Email",
+   "options": "Email"
+  },
+  {
+   "fieldname": "column_break_billing",
+   "fieldtype": "Column Break"
+  },
+  {
+   "fieldname": "billing_phone",
+   "fieldtype": "Data",
+   "label": "Billing Phone"
+  },
+  {
+   "fieldname": "billing_address",
+   "fieldtype": "Small Text",
+   "label": "Billing Address"
+  }
+ ],
+ "links": [],
+ "modified": "2026-12-27 00:05:00.000000",
+ "modified_by": "Administrator",
+ "module": "MiniPerfumes CRM",
+ "name": "Customer Company",
+ "naming_rule": "Expression",
+ "owner": "Administrator",
+ "permissions": [
+  {
+   "create": 1,
+   "delete": 1,
+   "read": 1,
+   "role": "System Manager",
+   "write": 1
+  },
+  {
+   "create": 1,
+   "delete": 0,
+   "read": 1,
+   "role": "Manager",
+   "write": 1
+  },
+  {
+   "create": 1,
+   "delete": 0,
+   "read": 1,
+   "role": "Sales Person",
+   "write": 1
+  },
+  {
+   "create": 0,
+   "delete": 0,
+   "read": 1,
+   "role": "Stock User",
+   "write": 0
+  }
+ ],
+ "sort_field": "modified",
+ "sort_order": "DESC",
+ "states": [],
+ "track_changes": 1
+}

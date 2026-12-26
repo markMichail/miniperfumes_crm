@@ -46,5 +46,276 @@
     "in_list_view": 0,
     "in_standard_filter": 1,
     "description": "Blank = legacy Desk workflow. 'v2' = handled by miniperfumes_crm controllers."
+  },
+  {
+    "doctype": "Custom Field",
+    "name": "Customer-custom_company",
+    "dt": "Customer",
+    "fieldname": "custom_company",
+    "label": "Customer Company (Billing Entity)",
+    "fieldtype": "Link",
+    "options": "Customer Company",
+    "insert_after": "customer_name",
+    "in_standard_filter": 1
+  },
+  {
+    "doctype": "Custom Field",
+    "name": "Customer-custom_use_company_contact",
+    "dt": "Customer",
+    "fieldname": "custom_use_company_contact",
+    "label": "Use Company Contact Details",
+    "fieldtype": "Check",
+    "default": "0",
+    "insert_after": "custom_company",
+    "description": "OFF by default (Rev. 21). When enabled, links contact person, phone, and email from Customer Company while keeping shop name and address separate."
+  },
+  {
+    "doctype": "Custom Field",
+    "name": "Customer-custom_crm_status",
+    "dt": "Customer",
+    "fieldname": "custom_crm_status",
+    "label": "CRM Shop Status",
+    "fieldtype": "Select",
+    "options": "Ingen status\nTest\nÅterförsäljare",
+    "default": "Ingen status",
+    "insert_after": "custom_customer_status",
+    "in_standard_filter": 1
+  },
+  {
+    "doctype": "Custom Field",
+    "name": "Customer-custom_last_physical_count_date",
+    "dt": "Customer",
+    "fieldname": "custom_last_physical_count_date",
+    "label": "Last Physical Count Date",
+    "fieldtype": "Date",
+    "insert_after": "custom_crm_status"
+  },
+  {
+    "doctype": "Custom Field",
+    "name": "Customer-custom_latitude",
+    "dt": "Customer",
+    "fieldname": "custom_latitude",
+    "label": "Latitude",
+    "fieldtype": "Float",
+    "precision": "6",
+    "insert_after": "custom_last_physical_count_date"
+  },
+  {
+    "doctype": "Custom Field",
+    "name": "Customer-custom_longitude",
+    "dt": "Customer",
+    "fieldname": "custom_longitude",
+    "label": "Longitude",
+    "fieldtype": "Float",
+    "precision": "6",
+    "insert_after": "custom_latitude"
+  },
+  {
+    "doctype": "Custom Field",
+    "name": "Customer-custom_geocode_verified",
+    "dt": "Customer",
+    "fieldname": "custom_geocode_verified",
+    "label": "Geocode Verified",
+    "fieldtype": "Check",
+    "default": "0",
+    "insert_after": "custom_longitude"
+  },
+  {
+    "doctype": "Custom Field",
+    "name": "Customer-custom_opening_hours",
+    "dt": "Customer",
+    "fieldname": "custom_opening_hours",
+    "label": "Opening Hours (Öppettider)",
+    "fieldtype": "Data",
+    "insert_after": "custom_geocode_verified"
+  },
+  {
+    "doctype": "Custom Field",
+    "name": "Customer-custom_best_visit_time",
+    "dt": "Customer",
+    "fieldname": "custom_best_visit_time",
+    "label": "Best Time to Visit (Bästa tid för besök)",
+    "fieldtype": "Data",
+    "insert_after": "custom_opening_hours"
+  },
+  {
+    "doctype": "Custom Field",
+    "name": "Customer-custom_contact_availability",
+    "dt": "Customer",
+    "fieldname": "custom_contact_availability",
+    "label": "Contact Availability (Kontaktpersonens tillgänglighet)",
+    "fieldtype": "Data",
+    "insert_after": "custom_best_visit_time"
+  },
+  {
+    "doctype": "Custom Field",
+    "name": "Customer-custom_parking_entrance",
+    "dt": "Customer",
+    "fieldname": "custom_parking_entrance",
+    "label": "Parking & Entrance (Parkering & entré)",
+    "fieldtype": "Data",
+    "insert_after": "custom_contact_availability"
+  },
+  {
+    "doctype": "Custom Field",
+    "name": "Customer-custom_next_action_note",
+    "dt": "Customer",
+    "fieldname": "custom_next_action_note",
+    "label": "Next Action (Vad ska göras?)",
+    "fieldtype": "Small Text",
+    "insert_after": "custom_parking_entrance"
+  },
+  {
+    "doctype": "Custom Field",
+    "name": "Customer-custom_next_action_owner",
+    "dt": "Customer",
+    "fieldname": "custom_next_action_owner",
+    "label": "Next Action Owner (Ansvarig)",
+    "fieldtype": "Link",
+    "options": "User",
+    "insert_after": "custom_next_action_note"
+  },
+  {
+    "doctype": "Custom Field",
+    "name": "Customer-custom_next_followup_date",
+    "dt": "Customer",
+    "fieldname": "custom_next_followup_date",
+    "label": "Next Follow-Up Date (Nästa uppföljning)",
+    "fieldtype": "Date",
+    "insert_after": "custom_next_action_owner"
+  },
+  {
+    "doctype": "Custom Field",
+    "name": "Customer-custom_shop_photos",
+    "dt": "Customer",
+    "fieldname": "custom_shop_photos",
+    "label": "Internal Shop Photos (Butiksbilder)",
+    "fieldtype": "Table",
+    "options": "Customer Shop Photo",
+    "insert_after": "custom_next_followup_date"
+  },
+  {
+    "doctype": "Custom Field",
+    "name": "Item-custom_range",
+    "dt": "Item",
+    "fieldname": "custom_range",
+    "label": "Range",
+    "fieldtype": "Select",
+    "options": "Standard\nNiche",
+    "default": "Standard",
+    "insert_after": "custom_type",
+    "in_standard_filter": 1
+  },
+  {
+    "doctype": "Custom Field",
+    "name": "Item-custom_box_qty",
+    "dt": "Item",
+    "fieldname": "custom_box_qty",
+    "label": "Standard Box Quantity",
+    "fieldtype": "Int",
+    "default": "0",
+    "insert_after": "custom_range",
+    "description": "Default pieces per box (e.g. 24 for Pocket, 12 for Mini)."
+  },
+  {
+    "doctype": "Custom Field",
+    "name": "Container Template-custom_saleable_qty",
+    "dt": "Container Template",
+    "fieldname": "custom_saleable_qty",
+    "label": "Saleable Quantity",
+    "fieldtype": "Int",
+    "default": "0",
+    "insert_after": "total_capacity"
+  },
+  {
+    "doctype": "Custom Field",
+    "name": "Container Template-custom_tester_qty",
+    "dt": "Container Template",
+    "fieldname": "custom_tester_qty",
+    "label": "Included Tester Quantity",
+    "fieldtype": "Int",
+    "default": "0",
+    "insert_after": "custom_saleable_qty"
+  },
+  {
+    "doctype": "Custom Field",
+    "name": "Container Template-custom_stand_value_sek",
+    "dt": "Container Template",
+    "fieldname": "custom_stand_value_sek",
+    "label": "Physical Stand Value (SEK)",
+    "fieldtype": "Currency",
+    "default": "0",
+    "insert_after": "custom_tester_qty"
+  },
+  {
+    "doctype": "Custom Field",
+    "name": "Container Template-custom_stand_value_dkk",
+    "dt": "Container Template",
+    "fieldname": "custom_stand_value_dkk",
+    "label": "Physical Stand Value (DKK)",
+    "fieldtype": "Currency",
+    "default": "0",
+    "insert_after": "custom_stand_value_sek"
+  },
+  {
+    "doctype": "Custom Field",
+    "name": "Order Preset-custom_pricing_mode",
+    "dt": "Order Preset",
+    "fieldname": "custom_pricing_mode",
+    "label": "Pricing Mode",
+    "fieldtype": "Select",
+    "options": "Calculated\nFixed",
+    "default": "Fixed",
+    "insert_after": "custom_price_dkk"
+  },
+  {
+    "doctype": "Custom Field",
+    "name": "Order Preset-custom_current_version",
+    "dt": "Order Preset",
+    "fieldname": "custom_current_version",
+    "label": "Current Configuration Version",
+    "fieldtype": "Link",
+    "options": "Preset Configuration Version",
+    "read_only": 1,
+    "insert_after": "custom_pricing_mode"
+  },
+  {
+    "doctype": "Custom Field",
+    "name": "Order Preset-custom_current_barcode",
+    "dt": "Order Preset",
+    "fieldname": "custom_current_barcode",
+    "label": "Current Permanent Barcode",
+    "fieldtype": "Data",
+    "read_only": 1,
+    "insert_after": "custom_current_version"
+  },
+  {
+    "doctype": "Custom Field",
+    "name": "Order Preset-custom_visible_forms",
+    "dt": "Order Preset",
+    "fieldname": "custom_visible_forms",
+    "label": "Visible Forms / Roles JSON",
+    "fieldtype": "Small Text",
+    "insert_after": "custom_current_barcode"
+  },
+  {
+    "doctype": "Custom Field",
+    "name": "Order Preset Item-custom_slot_qty",
+    "dt": "Order Preset Item",
+    "fieldname": "custom_slot_qty",
+    "label": "Total Slot Quantity",
+    "fieldtype": "Int",
+    "default": "0",
+    "insert_after": "custom_type"
+  },
+  {
+    "doctype": "Custom Field",
+    "name": "Order Preset Item-custom_tester_qty",
+    "dt": "Order Preset Item",
+    "fieldname": "custom_tester_qty",
+    "label": "Included Testers",
+    "fieldtype": "Int",
+    "default": "0",
+    "insert_after": "custom_slot_qty"
   }
 ]
