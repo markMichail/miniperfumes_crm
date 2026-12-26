@@ -19,6 +19,4 @@ COPY --from=frontend-builder --chown=frappe:frappe \
     /home/frappe/frappe-bench/apps/miniperfumes_crm/miniperfumes_crm/public/frontend
 
 RUN /home/frappe/frappe-bench/env/bin/pip install --no-cache-dir -e \
-    /home/frappe/frappe-bench/apps/miniperfumes_crm \
-    && ln -sfn /home/frappe/frappe-bench/apps/miniperfumes_crm/miniperfumes_crm/public \
-               /home/frappe/frappe-bench/sites/assets/miniperfumes_crm
+    /home/frappe/frappe-bench/apps/miniperfumes_crm
