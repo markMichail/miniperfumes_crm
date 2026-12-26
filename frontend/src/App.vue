@@ -1,72 +1,91 @@
 <script setup>
 import { computed, onMounted, ref } from "vue";
+import { useRoute, useRouter } from "vue-router";
 import { Badge, Button } from "frappe-ui";
-import { callCrmApi } from "./lib/api";
+import { crmState, hasPerm, refreshCrmContext } from "./lib/context";
 
-const loading = ref(true);
-const error = ref(null);
-const context = ref(null);
-const activeNav = ref("home");
+const route = useRoute();
+const router = useRouter();
+const mobileMenuOpen = ref(false);
+const searchInput = ref("");
 
 const workspaceNav = [
-  { id: "home", label: "Hem", perm: null },
-  { id: "sales", label: "Försäljning", perm: "can_create_edit_forms" },
-  { id: "customers", label: "Kunder", perm: "can_view_customers" },
-  { id: "map", label: "Karta & besök", perm: "can_view_customers" },
-  { id: "stock", label: "Lager", perm: "can_view_stock" },
-  { id: "deliveries", label: "Att leverera", perm: "can_manage_deliveries" },
-  { id: "products", label: "Produkter & priser", perm: "can_edit_products_prices_presets" },
-  { id: "reports", label: "Rapporter", perm: "can_view_team_reports" },
-  { id: "templates", label: "Dokument & utskick", perm: "can_edit_documents_emails" },
-  { id: "email_history", label: "Utskickshistorik", perm: "can_edit_documents_emails" },
+  { id: "home", to: "/", label: "Hem", perm: null },
+  { id: "sales", to: "/forsaljning", label: "Försäljning", perm: "can_create_edit_forms" },
+  { id: "customers", to: "/kunder", label: "Kunder", perm: "can_view_customers" },
+  { id: "map", to: "/karta", label: "Karta & besök", perm: "can_view_customers" },
+  { id: "stock", to: "/lager", label: "Lager", perm: "can_view_stock" },
+  { id: "deliveries", to: "/leveranser", label: "Att leverera", perm: "can_manage_deliveries" },
+  { id: "products", to: "/produkter", label: "Produkter & priser", perm: "can_edit_products_prices_presets" },
+  { id: "reports", to: "/rapporter", label: "Rapporter", perm: "can_view_team_reports" },
+  { id: "templates", to: "/dokument", label: "Dokument & utskick", perm: "can_edit_documents_emails" },
+  { id: "email_history", to: "/utskick", label: "Utskickshistorik", perm: "can_edit_documents_emails" },
 ];
 
 const adminNav = [
-  { id: "users", label: "Användare", perm: "can_manage_users" },
-  { id: "settings", label: "Inställningar", perm: "can_manage_settings" },
+  { id: "users", to: "/anvandare", label: "Användare", perm: "can_manage_users" },
+  { id: "settings", to: "/installningar", label: "Inställningar", perm: "can_manage_settings" },
 ];
 
-const perms = computed(() => context.value?.permissions || {});
-const visibleWorkspaceNav = computed(() =>
-  workspaceNav.filter((item) => !item.perm || perms.value[item.perm])
-);
-const visibleAdminNav = computed(() =>
-  adminNav.filter((item) => !item.perm || perms.value[item.perm])
-);
+const visibleWorkspaceNav = computed(() => workspaceNav.filter((item) => hasPerm(item.perm)));
+const visibleAdminNav = computed(() => adminNav.filter((item) => hasPerm(item.perm)));
+const activeNav = computed(() => route.meta?.nav || "home");
+const userInitials = computed(() => {
+  const name = crmState.context?.user?.full_name || "U";
+  return name
+    .split(/\s+/)
+    .map((p) => p[0])
+    .join("")
+    .slice(0, 2)
+    .toUpperCase();
+});
 
-async function loadContext() {
-  loading.value = true;
-  error.value = null;
-  try {
-    context.value = await callCrmApi(
-      "miniperfumes_crm.api.bootstrap.get_crm_context",
-      {},
-      { httpMethod: "GET" }
-    );
-  } catch (err) {
-    error.value = err?.message || "Kunde inte läsa CRM-kontext.";
-  } finally {
-    loading.value = false;
+function navigate(to) {
+  mobileMenuOpen.value = false;
+  router.push(to);
+}
+
+function submitGlobalSearch() {
+  const q = searchInput.value.trim();
+  crmState.globalSearch = q;
+  if (q) {
+    router.push({ path: "/kunder", query: { q } });
   }
 }
 
-onMounted(loadContext);
+onMounted(refreshCrmContext);
 </script>
 
 <template>
   <div class="min-h-screen flex bg-[#f5f5f2] text-[#1c1e1a]">
+    <!-- Mobile backdrop -->
+    <div
+      v-if="mobileMenuOpen"
+      class="fixed inset-0 bg-black/30 z-30 lg:hidden"
+      @click="mobileMenuOpen = false"
+    />
+
     <!-- Persistent Swedish Sidebar (DESIGNFÖRSLAG 10) -->
-    <aside class="w-60 shrink-0 bg-white border-r border-[#e5e6df] flex flex-col justify-between p-4">
-      <div>
-        <div class="flex items-center gap-2.5 px-2 pb-5 border-b border-[#e5e6df]">
-          <div class="w-8 h-8 rounded-full bg-[#b5c935] text-[#1c1e1a] font-bold flex items-center justify-center text-sm">
+    <aside
+      :class="[
+        'fixed lg:static inset-y-0 left-0 z-40 w-60 shrink-0 bg-white border-r border-[#e5e6df] flex flex-col justify-between p-4 transition-transform lg:translate-x-0',
+        mobileMenuOpen ? 'translate-x-0' : '-translate-x-full',
+      ]"
+    >
+      <div class="overflow-y-auto">
+        <button
+          type="button"
+          class="w-full flex items-center gap-2.5 px-2 pb-5 border-b border-[#e5e6df] text-left"
+          @click="navigate('/')"
+        >
+          <div class="w-8 h-8 rounded-full bg-[#b5c935] text-[#1c1e1a] font-bold flex items-center justify-center text-sm shrink-0">
             m.
           </div>
           <div>
             <div class="text-sm font-semibold leading-tight">MiniPerfumes.se</div>
             <div class="text-[10px] tracking-wider uppercase text-[#6b6e65]">Team &amp; Butik</div>
           </div>
-        </div>
+        </button>
 
         <div class="mt-5">
           <div class="px-2 mb-2 text-[10px] font-semibold tracking-wider uppercase text-[#6b6e65]">
@@ -77,15 +96,15 @@ onMounted(loadContext);
               v-for="item in visibleWorkspaceNav"
               :key="item.id"
               type="button"
-              @click="activeNav = item.id"
+              @click="navigate(item.to)"
               :class="[
-                'w-full text-left px-3 py-2 rounded-lg text-sm transition-colors',
+                'w-full text-left px-3 py-2 rounded-lg text-sm transition-colors flex items-center justify-between',
                 activeNav === item.id
                   ? 'bg-[#f3f6df] text-[#1c1e1a] font-semibold'
                   : 'text-[#4a4d45] hover:bg-[#f5f5f2]',
               ]"
             >
-              {{ item.label }}
+              <span>{{ item.label }}</span>
             </button>
           </nav>
         </div>
@@ -99,7 +118,7 @@ onMounted(loadContext);
               v-for="item in visibleAdminNav"
               :key="item.id"
               type="button"
-              @click="activeNav = item.id"
+              @click="navigate(item.to)"
               :class="[
                 'w-full text-left px-3 py-2 rounded-lg text-sm transition-colors',
                 activeNav === item.id
@@ -113,72 +132,75 @@ onMounted(loadContext);
         </div>
       </div>
 
-      <div class="pt-4 border-t border-[#e5e6df] text-xs text-[#6b6e65]">
-        <div class="font-medium text-[#1c1e1a]">{{ context?.user?.full_name || "Användare" }}</div>
-        <div>{{ context?.role_template || "Fas 0" }}</div>
+      <div class="pt-4 border-t border-[#e5e6df] flex items-center justify-between gap-2">
+        <div class="flex items-center gap-2.5 min-w-0">
+          <div class="w-8 h-8 rounded-full bg-[#f3f6df] border border-[#dce4a8] text-[#1c1e1a] text-xs font-semibold flex items-center justify-center shrink-0">
+            {{ userInitials }}
+          </div>
+          <div class="min-w-0 text-xs">
+            <div class="font-medium text-[#1c1e1a] truncate">
+              {{ crmState.context?.user?.full_name || "Användare" }}
+            </div>
+            <div class="text-[#6b6e65] truncate">
+              {{ crmState.context?.role_template || "CRM" }}
+            </div>
+          </div>
+        </div>
+        <a
+          href="/app"
+          title="Öppna ERPNext Desk"
+          class="text-[11px] text-[#6b6e65] hover:text-[#1c1e1a] shrink-0"
+        >
+          Desk
+        </a>
       </div>
     </aside>
 
     <!-- Main Workspace -->
-    <main class="flex-1 flex flex-col">
-      <header class="h-14 bg-white border-b border-[#e5e6df] px-6 flex items-center justify-between">
-        <div class="text-sm font-medium text-[#6b6e65]">
-          MiniPerfumes CRM v2 · Fas 0 Grundstruktur
-        </div>
-        <div class="flex items-center gap-3">
-          <Badge
-            :theme="context?.settings?.outbound_email_enabled ? 'orange' : 'green'"
-            variant="subtle"
+    <div class="flex-1 flex flex-col min-w-0">
+      <header class="h-14 bg-white border-b border-[#e5e6df] px-4 lg:px-6 flex items-center justify-between gap-3 sticky top-0 z-20">
+        <div class="flex items-center gap-3 flex-1 max-w-xl">
+          <button
+            type="button"
+            class="lg:hidden px-2 py-1.5 rounded-lg border border-[#e5e6df] text-xs font-medium"
+            @click="mobileMenuOpen = !mobileMenuOpen"
           >
-            {{ context?.settings?.outbound_email_enabled ? "Utskick på" : "Utskick avstängt (säkert läge)" }}
+            Meny
+          </button>
+          <form class="flex-1" @submit.prevent="submitGlobalSearch">
+            <input
+              v-model="searchInput"
+              type="search"
+              placeholder="Sök butik, företag, org.nr eller order..."
+              class="w-full rounded-lg border border-[#e5e6df] bg-[#f8f8f5] px-3 py-1.5 text-sm focus:outline-none focus:border-[#b5c935] focus:bg-white"
+            />
+          </form>
+        </div>
+
+        <div class="flex items-center gap-2 shrink-0">
+          <Badge :theme="crmState.online ? 'green' : 'orange'" variant="subtle">
+            {{ crmState.online ? "Online" : "Offline" }}
           </Badge>
-          <Button variant="subtle" size="sm" @click="loadContext">Uppdatera</Button>
+          <Badge
+            :theme="crmState.context?.settings?.outbound_email_enabled ? 'orange' : 'gray'"
+            variant="subtle"
+            class="hidden sm:inline-flex"
+          >
+            {{ crmState.context?.settings?.outbound_email_enabled ? "Utskick på" : "Utskick avstängt" }}
+          </Badge>
+          <Button variant="subtle" size="sm" @click="refreshCrmContext">Uppdatera</Button>
         </div>
       </header>
 
-      <section class="p-6 max-w-5xl w-full space-y-4">
-        <div v-if="loading" class="bg-white border border-[#e5e6df] rounded-xl p-6 text-sm text-[#6b6e65]">
-          Laddar CRM-kontext...
+      <main class="flex-1 p-4 lg:p-6 max-w-7xl w-full mx-auto">
+        <div v-if="crmState.loading" class="bg-white border border-[#e5e6df] rounded-xl p-6 text-sm text-[#6b6e65]">
+          Laddar MiniPerfumes CRM...
         </div>
-
-        <div v-else-if="error" class="bg-white border border-red-200 rounded-xl p-6 text-sm text-red-700">
-          {{ error }}
+        <div v-else-if="crmState.error" class="bg-white border border-red-200 rounded-xl p-6 text-sm text-red-700">
+          {{ crmState.error }}
         </div>
-
-        <div v-else class="grid grid-cols-1 md:grid-cols-2 gap-4">
-          <div class="bg-white border border-[#e5e6df] rounded-xl p-5">
-            <h2 class="text-base font-semibold mb-2">Systeminställningar (Fas 0)</h2>
-            <dl class="text-sm space-y-1.5 text-[#4a4d45]">
-              <div class="flex justify-between">
-                <dt>Standardlager</dt>
-                <dd class="font-medium text-[#1c1e1a]">{{ context?.settings?.default_warehouse }}</dd>
-              </div>
-              <div class="flex justify-between">
-                <dt>Tillåtna testperioder (dagar)</dt>
-                <dd class="font-medium text-[#1c1e1a]">{{ (context?.settings?.allowed_trial_days || []).join(", ") }}</dd>
-              </div>
-              <div class="flex justify-between">
-                <dt>Tilldelad bil</dt>
-                <dd class="font-medium text-[#1c1e1a]">{{ context?.assigned_van || "Ej vald" }}</dd>
-              </div>
-            </dl>
-          </div>
-
-          <div class="bg-white border border-[#e5e6df] rounded-xl p-5">
-            <h2 class="text-base font-semibold mb-2">Aktiva serverbehörigheter</h2>
-            <div class="flex flex-wrap gap-1.5">
-              <Badge
-                v-for="(allowed, key) in perms"
-                :key="key"
-                :theme="allowed ? 'green' : 'gray'"
-                variant="subtle"
-              >
-                {{ key }}
-              </Badge>
-            </div>
-          </div>
-        </div>
-      </section>
-    </main>
+        <router-view v-else />
+      </main>
+    </div>
   </div>
 </template>

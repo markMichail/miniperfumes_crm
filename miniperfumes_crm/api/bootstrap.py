@@ -43,6 +43,11 @@ def get_crm_context() -> dict[str, Any]:
         or 10
     )
 
+    admin_email = frappe.db.get_single_value("MiniPerfumes Settings", "admin_email") or ""
+    delivery_manager_email = (
+        frappe.db.get_single_value("MiniPerfumes Settings", "delivery_manager_email") or ""
+    )
+
     return {
         "user": {
             "email": user,
@@ -57,9 +62,61 @@ def get_crm_context() -> dict[str, Any]:
             "allowed_trial_days": parse_allowed_trial_days(raw_trial_days),
             "default_sales_payment_days": sales_days,
             "default_settlement_payment_days": settlement_days,
+            "admin_email": admin_email,
+            "delivery_manager_email": delivery_manager_email,
             "outbound_email_enabled": is_outbound_email_allowed(),
         },
     }
+
+
+@frappe.whitelist()
+@require_crm_permission("can_manage_settings")
+def save_settings(
+    default_warehouse: str | None = None,
+    allowed_trial_days: str | None = None,
+    default_sales_payment_days: int | None = None,
+    default_settlement_payment_days: int | None = None,
+    admin_email: str | None = None,
+    delivery_manager_email: str | None = None,
+) -> dict[str, Any]:
+    """Update non-mail MiniPerfumes Settings fields from View 31 (email kill-switch stays safeguarded)."""
+    doc = frappe.get_doc("MiniPerfumes Settings", "MiniPerfumes Settings")
+    if default_warehouse is not None:
+        doc.default_warehouse = default_warehouse
+    if allowed_trial_days is not None:
+        parsed = parse_allowed_trial_days(allowed_trial_days)
+        doc.allowed_trial_days = ",".join(str(d) for d in parsed)
+    if default_sales_payment_days is not None:
+        doc.default_sales_payment_days = int(default_sales_payment_days)
+    if default_settlement_payment_days is not None:
+        doc.default_settlement_payment_days = int(default_settlement_payment_days)
+    if admin_email is not None:
+        doc.admin_email = admin_email.strip()
+    if delivery_manager_email is not None:
+        doc.delivery_manager_email = delivery_manager_email.strip()
+    doc.save(ignore_permissions=True)
+    return {
+        "saved": True,
+        "default_warehouse": doc.default_warehouse,
+        "allowed_trial_days": parse_allowed_trial_days(doc.allowed_trial_days),
+        "default_sales_payment_days": doc.default_sales_payment_days,
+        "default_settlement_payment_days": doc.default_settlement_payment_days,
+        "admin_email": doc.admin_email,
+        "delivery_manager_email": doc.delivery_manager_email,
+        "outbound_email_enabled": is_outbound_email_allowed(),
+    }
+
+
+@frappe.whitelist()
+@require_crm_permission("can_manage_users")
+def list_system_users() -> list[dict[str, Any]]:
+    """Return active System Users so admins can assign CRM permissions (View 30 / 64)."""
+    return frappe.get_all(
+        "User",
+        filters={"enabled": 1, "user_type": "System User"},
+        fields=["name", "full_name", "email"],
+        order_by="full_name asc",
+    )
 
 
 @frappe.whitelist()

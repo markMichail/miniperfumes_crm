@@ -97,6 +97,52 @@ def update_stand_template(
     "can_edit_products_prices_presets",
     require_all=False,
 )
+def list_presets(include_inactive: int = 0) -> list[dict[str, Any]]:
+    filters: dict[str, Any] = {}
+    if not int(include_inactive or 0):
+        filters["is_active"] = 1
+    rows = frappe.get_all(
+        "Order Preset",
+        filters=filters,
+        fields=[
+            "name",
+            "preset_name",
+            "container_template",
+            "category",
+            "custom_price",
+            "custom_price_dkk",
+            "custom_pricing_mode",
+            "custom_current_version",
+            "custom_current_barcode",
+            "available_for",
+            "is_active",
+        ],
+        order_by="preset_name asc",
+    )
+    enriched: list[dict[str, Any]] = []
+    for row in rows:
+        doc = frappe.get_doc("Order Preset", row["name"])
+        slots = [
+            {
+                "slot_number": int(it.get("slot_number") or 0),
+                "item": it.get("item"),
+                "item_name": it.get("item_name"),
+                "custom_type": it.get("custom_type"),
+                "custom_slot_qty": int(it.get("custom_slot_qty") or 0),
+                "custom_tester_qty": int(it.get("custom_tester_qty") or 0),
+            }
+            for it in (doc.get("preset_items") or [])
+        ]
+        enriched.append({**row, "preset_items": slots})
+    return enriched
+
+
+@frappe.whitelist()
+@require_crm_permission(
+    "can_create_edit_forms",
+    "can_edit_products_prices_presets",
+    require_all=False,
+)
 def get_preset_version_history(order_preset: str) -> list[dict[str, Any]]:
     return frappe.get_all(
         "Preset Configuration Version",

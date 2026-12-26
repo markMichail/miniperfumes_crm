@@ -65,6 +65,54 @@ def _post_transfer(source_wh: str, target_wh: str, items: list[dict[str, Any]], 
 
 
 @frappe.whitelist()
+@require_crm_permission("can_manage_deliveries", "can_view_stock", "can_create_edit_forms", require_all=False)
+def list_deliveries_overview(status: str | None = None) -> dict[str, Any]:
+    """Return active reservations and delivery dispatches for the `Att leverera` worklist (View 18)."""
+    disp_filters: dict[str, Any] = {}
+    if status:
+        disp_filters["status"] = status
+    dispatches = frappe.get_all(
+        "CRM Delivery Dispatch",
+        filters=disp_filters,
+        fields=[
+            "name",
+            "sales_order",
+            "order_type",
+            "customer",
+            "source_warehouse",
+            "delivery_method",
+            "dispatch_date",
+            "dispatched_by",
+            "status",
+            "received_at",
+            "received_by",
+            "delivery_note",
+            "comments",
+        ],
+        order_by="dispatch_date desc",
+        limit_page_length=100,
+    )
+    reservations = frappe.get_all(
+        "CRM Stock Reservation",
+        filters={"status": ["in", list(ACTIVE_RESERVATION_STATUSES)]},
+        fields=[
+            "name",
+            "sales_order",
+            "order_type",
+            "item_code",
+            "warehouse",
+            "reserved_qty",
+            "delivered_qty",
+            "remaining_qty",
+            "status",
+        ],
+        order_by="sales_order asc",
+        limit_page_length=200,
+    )
+    return {"dispatches": dispatches, "reservations": reservations}
+
+
+@frappe.whitelist()
 @require_crm_permission("can_create_edit_forms", "can_manage_deliveries", require_all=False)
 def reserve_order_stock(
     sales_order: str,

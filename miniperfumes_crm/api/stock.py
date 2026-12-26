@@ -47,6 +47,26 @@ def _create_and_submit_stock_entry(
 
 
 @frappe.whitelist()
+@require_crm_permission("can_view_stock", "can_manage_settings", "can_manage_users", require_all=False)
+def list_physical_locations() -> list[dict[str, str]]:
+    """Return selectable physical warehouses for dropdowns across Stock, Users, and Settings."""
+    rows = frappe.get_all(
+        "Warehouse",
+        filters={"is_group": 0},
+        fields=["name", "warehouse_name"],
+        order_by="name asc",
+    )
+    return [
+        r
+        for r in rows
+        if not any(
+            suffix in str(r.get("name") or "")
+            for suffix in (" - Testers - ", " - Damaged - ", "Goods In Transit", "On Trial")
+        )
+    ]
+
+
+@frappe.whitelist()
 @require_crm_permission("can_view_stock")
 def get_stock_overview(
     location: str | None = None,
