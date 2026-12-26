@@ -1,0 +1,22 @@
+<!doctype html>
+<html lang="sv">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>{{ title or "MiniPerfumes.se CRM" }}</title>
+    <link
+      rel="stylesheet"
+      href="/assets/miniperfumes_crm/frontend/assets/crm.css?v={{ asset_version }}"
+    />
+  </head>
+  <body class="bg-[#f5f5f2] text-[#1c1e1a] antialiased">
+    <div id="app"></div>
+    <script>
+      window.csrf_token = {{ csrf_token | tojson }};
+    </script>
+    <script
+      type="module"
+      src="/assets/miniperfumes_crm/frontend/assets/crm.js?v={{ asset_version }}"
+    ></script>
+  </body>
+</html>

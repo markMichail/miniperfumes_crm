@@ -1,0 +1,51 @@
+from __future__ import annotations
+
+CRM_PERMISSION_FIELDS: tuple[str, ...] = (
+    "can_view_customers",
+    "can_edit_customers",
+    "can_create_edit_forms",
+    "can_view_stock",
+    "can_record_stock_movements",
+    "can_manage_deliveries",
+    "can_edit_products_prices_presets",
+    "can_view_team_reports",
+    "can_export_excel",
+    "can_record_invoices_payments",
+    "can_edit_documents_emails",
+    "can_manage_settings",
+    "can_manage_users",
+)
+
+ROLE_TEMPLATE_DEFAULTS: dict[str, dict[str, int]] = {
+    "Administrator": {field: 1 for field in CRM_PERMISSION_FIELDS},
+    "Salesperson": {
+        "can_view_customers": 1,
+        "can_edit_customers": 1,
+        "can_create_edit_forms": 1,
+        "can_view_stock": 1,
+        "can_record_stock_movements": 0,
+        "can_manage_deliveries": 0,
+        "can_edit_products_prices_presets": 0,
+        "can_view_team_reports": 0,
+        "can_export_excel": 0,
+        "can_record_invoices_payments": 0,
+        "can_edit_documents_emails": 0,
+        "can_manage_settings": 0,
+        "can_manage_users": 0,
+    },
+    "Warehouse": {
+        "can_view_customers": 1,
+        "can_edit_customers": 0,
+        "can_create_edit_forms": 0,
+        "can_view_stock": 1,
+        "can_record_stock_movements": 1,
+        "can_manage_deliveries": 1,
+        "can_edit_products_prices_presets": 0,
+        "can_view_team_reports": 0,
+        "can_export_excel": 0,
+        "can_record_invoices_payments": 0,
+        "can_edit_documents_emails": 0,
+        "can_manage_settings": 0,
+        "can_manage_users": 0,
+    },
+}

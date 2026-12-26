@@ -1,0 +1,104 @@
+[
+  {
+    "name": "Container Slot Item",
+    "module": "Selling",
+    "istable": 1,
+    "issingle": 0,
+    "is_submittable": 0
+  },
+  {
+    "name": "Container Template",
+    "module": "Selling",
+    "istable": 0,
+    "issingle": 0,
+    "is_submittable": 0,
+    "autoname": "field:template_name"
+  },
+  {
+    "name": "Customer Agreement",
+    "module": "Selling",
+    "istable": 0,
+    "issingle": 0,
+    "is_submittable": 0
+  },
+  {
+    "name": "Customer Inventory Snapshot",
+    "module": "Selling",
+    "istable": 0,
+    "issingle": 0,
+    "is_submittable": 0
+  },
+  {
+    "name": "Customer Stock Balance",
+    "module": "Selling",
+    "istable": 0,
+    "issingle": 0,
+    "is_submittable": 0
+  },
+  {
+    "name": "Customer Upgrade Request",
+    "module": "Selling",
+    "istable": 0,
+    "issingle": 0,
+    "is_submittable": 0
+  },
+  {
+    "name": "Customer Visit",
+    "module": "Selling",
+    "istable": 0,
+    "issingle": 0,
+    "is_submittable": 0
+  },
+  {
+    "name": "Customer Visit Photo",
+    "module": "Selling",
+    "istable": 1,
+    "issingle": 0,
+    "is_submittable": 0
+  },
+  {
+    "name": "inventory_item",
+    "module": "Selling",
+    "istable": 1,
+    "issingle": 0,
+    "is_submittable": 0
+  },
+  {
+    "name": "Order Preset",
+    "module": "Selling",
+    "istable": 0,
+    "issingle": 0,
+    "is_submittable": 0,
+    "autoname": "format:PRESET-{#####}"
+  },
+  {
+    "name": "Order Preset Item",
+    "module": "Selling",
+    "istable": 1,
+    "issingle": 0,
+    "is_submittable": 0
+  },
+  {
+    "name": "Test Settlement",
+    "module": "Selling",
+    "istable": 0,
+    "issingle": 0,
+    "is_submittable": 1,
+    "autoname": "TST.YY.MM.DD.##",
+    "track_changes": 1
+  },
+  {
+    "name": "Test Settlement Item",
+    "module": "Selling",
+    "istable": 1,
+    "issingle": 0,
+    "is_submittable": 0
+  },
+  {
+    "name": "Visit Product Count",
+    "module": "Selling",
+    "istable": 1,
+    "issingle": 0,
+    "is_submittable": 0
+  }
+]

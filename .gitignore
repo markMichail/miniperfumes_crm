@@ -1,0 +1,19 @@
+__pycache__/
+*.py[cod]
+*$py.class
+*.egg-info/
+.eggs/
+dist/
+build/
+.pytest_cache/
+.coverage
+htmlcov/
+.venv/
+venv/
+.DS_Store
+
+# Frontend
+frontend/node_modules/
+frontend/.vite/
+miniperfumes_crm/public/frontend/*
+!miniperfumes_crm/public/frontend/.gitkeep

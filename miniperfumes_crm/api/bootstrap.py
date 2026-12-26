@@ -1,0 +1,131 @@
+from __future__ import annotations
+
+import json
+from typing import Any
+
+import frappe
+
+from miniperfumes_crm.miniperfumes_crm.doctype.miniperfumes_settings.miniperfumes_settings import (
+    parse_allowed_trial_days,
+)
+from miniperfumes_crm.permissions.constants import CRM_PERMISSION_FIELDS, ROLE_TEMPLATE_DEFAULTS
+from miniperfumes_crm.permissions.guard import (
+    get_user_permission_profile,
+    require_crm_permission,
+)
+from miniperfumes_crm.utils.email_guard import is_outbound_email_allowed
+from miniperfumes_crm.utils.idempotency import run_idempotent
+
+
+@frappe.whitelist()
+def get_crm_context() -> dict[str, Any]:
+    """Bootstrap endpoint for the `/crm` Vue 3 + Frappe UI SPA."""
+    user = getattr(getattr(frappe, "session", None), "user", None) or "Guest"
+    if user == "Guest":
+        frappe.throw("Authentication required.", frappe.PermissionError)
+
+    profile = get_user_permission_profile(user)
+    full_name = frappe.db.get_value("User", user, "full_name") or user
+
+    default_wh = (
+        frappe.db.get_single_value("MiniPerfumes Settings", "default_warehouse")
+        or "Main warehouse - LV"
+    )
+    raw_trial_days = (
+        frappe.db.get_single_value("MiniPerfumes Settings", "allowed_trial_days")
+        or "30,60"
+    )
+    sales_days = int(
+        frappe.db.get_single_value("MiniPerfumes Settings", "default_sales_payment_days") or 30
+    )
+    settlement_days = int(
+        frappe.db.get_single_value("MiniPerfumes Settings", "default_settlement_payment_days")
+        or 10
+    )
+
+    return {
+        "user": {
+            "email": user,
+            "full_name": full_name,
+        },
+        "is_active": profile["is_active"],
+        "role_template": profile["role_template"],
+        "assigned_van": profile["assigned_van"],
+        "permissions": profile["permissions"],
+        "settings": {
+            "default_warehouse": default_wh,
+            "allowed_trial_days": parse_allowed_trial_days(raw_trial_days),
+            "default_sales_payment_days": sales_days,
+            "default_settlement_payment_days": settlement_days,
+            "outbound_email_enabled": is_outbound_email_allowed(),
+        },
+    }
+
+
+@frappe.whitelist()
+@require_crm_permission("can_manage_users")
+def list_user_permissions() -> list[dict[str, Any]]:
+    """Return all CRM User Permission records for View 30."""
+    fields = ["name", "user", "role_template", "assigned_van", "is_active", *CRM_PERMISSION_FIELDS]
+    return frappe.get_all("CRM User Permission", fields=fields, order_by="user asc")
+
+
+@frappe.whitelist()
+@require_crm_permission("can_manage_users")
+def save_user_permission(
+    user: str,
+    role_template: str = "Salesperson",
+    assigned_van: str | None = None,
+    is_active: int = 1,
+    permissions: dict[str, Any] | None = None,
+    idempotency_key: str | None = None,
+) -> dict[str, Any]:
+    """Create or update a user's 13 CRM permission flags (View 30 / 64)."""
+    if isinstance(permissions, str):
+        permissions = json.loads(permissions)
+
+    if role_template not in ROLE_TEMPLATE_DEFAULTS:
+        frappe.throw(f"Invalid role_template: {role_template}")
+
+    payload = {
+        "user": user,
+        "role_template": role_template,
+        "assigned_van": assigned_van,
+        "is_active": int(is_active),
+        "permissions": permissions or {},
+    }
+
+    def _apply() -> dict[str, Any]:
+        if frappe.db.exists("CRM User Permission", user):
+            doc = frappe.get_doc("CRM User Permission", user)
+        else:
+            doc = frappe.new_doc("CRM User Permission")
+            doc.user = user
+
+        doc.role_template = role_template
+        doc.assigned_van = assigned_van
+        doc.is_active = 1 if int(is_active) else 0
+
+        if permissions is not None:
+            for field in CRM_PERMISSION_FIELDS:
+                if field in permissions:
+                    setattr(doc, field, 1 if int(permissions[field] or 0) else 0)
+        elif doc.is_new():
+            doc.apply_role_template_defaults()
+
+        doc.save(ignore_permissions=True)
+        return {
+            "reference_doctype": "CRM User Permission",
+            "reference_name": doc.name,
+            "profile": get_user_permission_profile(user),
+        }
+
+    if idempotency_key:
+        return run_idempotent(
+            idempotency_key=idempotency_key,
+            endpoint="miniperfumes_crm.api.bootstrap.save_user_permission",
+            payload=payload,
+            handler=_apply,
+            required_permission="can_manage_users",
+        )
+    return _apply()

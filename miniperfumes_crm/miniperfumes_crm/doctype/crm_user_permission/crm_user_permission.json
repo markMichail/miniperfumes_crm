@@ -1,0 +1,188 @@
+{
+ "actions": [],
+ "autoname": "field:user",
+ "creation": "2026-12-26 23:30:00.000000",
+ "doctype": "DocType",
+ "engine": "InnoDB",
+ "field_order": [
+  "identity_section",
+  "user",
+  "role_template",
+  "column_break_identity",
+  "assigned_van",
+  "is_active",
+  "permissions_section",
+  "can_view_customers",
+  "can_edit_customers",
+  "can_create_edit_forms",
+  "can_view_stock",
+  "can_record_stock_movements",
+  "can_manage_deliveries",
+  "can_edit_products_prices_presets",
+  "column_break_permissions",
+  "can_view_team_reports",
+  "can_export_excel",
+  "can_record_invoices_payments",
+  "can_edit_documents_emails",
+  "can_manage_settings",
+  "can_manage_users"
+ ],
+ "fields": [
+  {
+   "fieldname": "identity_section",
+   "fieldtype": "Section Break",
+   "label": "User Profile"
+  },
+  {
+   "fieldname": "user",
+   "fieldtype": "Link",
+   "in_list_view": 1,
+   "label": "User",
+   "options": "User",
+   "reqd": 1,
+   "unique": 1
+  },
+  {
+   "default": "Salesperson",
+   "fieldname": "role_template",
+   "fieldtype": "Select",
+   "in_list_view": 1,
+   "label": "Role Template",
+   "options": "Administrator\nSalesperson\nWarehouse",
+   "reqd": 1
+  },
+  {
+   "fieldname": "column_break_identity",
+   "fieldtype": "Column Break"
+  },
+  {
+   "description": "Assigned van warehouse displayed in the 'Din bil' Home dashboard widget.",
+   "fieldname": "assigned_van",
+   "fieldtype": "Link",
+   "in_list_view": 1,
+   "label": "Assigned Van Warehouse",
+   "options": "Warehouse"
+  },
+  {
+   "default": "1",
+   "fieldname": "is_active",
+   "fieldtype": "Check",
+   "in_list_view": 1,
+   "label": "Active in CRM"
+  },
+  {
+   "fieldname": "permissions_section",
+   "fieldtype": "Section Break",
+   "label": "Granular Server-Enforced Permissions (13 Capabilities)"
+  },
+  {
+   "default": "0",
+   "fieldname": "can_view_customers",
+   "fieldtype": "Check",
+   "label": "View Customers (Visa kunder)"
+  },
+  {
+   "default": "0",
+   "fieldname": "can_edit_customers",
+   "fieldtype": "Check",
+   "label": "Edit Customers (Redigera kunder)"
+  },
+  {
+   "default": "0",
+   "fieldname": "can_create_edit_forms",
+   "fieldtype": "Check",
+   "label": "Create & Edit Forms (Skapa och redigera formulär)"
+  },
+  {
+   "default": "0",
+   "fieldname": "can_view_stock",
+   "fieldtype": "Check",
+   "label": "View Stock (Visa lager)"
+  },
+  {
+   "default": "0",
+   "fieldname": "can_record_stock_movements",
+   "fieldtype": "Check",
+   "label": "Record Stock Movements (Registrera lagerrörelser)"
+  },
+  {
+   "default": "0",
+   "fieldname": "can_manage_deliveries",
+   "fieldtype": "Check",
+   "label": "Manage Deliveries (Hantera leveranser)"
+  },
+  {
+   "default": "0",
+   "fieldname": "can_edit_products_prices_presets",
+   "fieldtype": "Check",
+   "label": "Edit Products, Prices & Presets (Redigera produkter, priser och paket)"
+  },
+  {
+   "fieldname": "column_break_permissions",
+   "fieldtype": "Column Break"
+  },
+  {
+   "default": "0",
+   "fieldname": "can_view_team_reports",
+   "fieldtype": "Check",
+   "label": "View Whole-Team Reports (Visa hela teamets rapporter)"
+  },
+  {
+   "default": "0",
+   "fieldname": "can_export_excel",
+   "fieldtype": "Check",
+   "label": "Export Excel (Exportera Excel)"
+  },
+  {
+   "default": "0",
+   "fieldname": "can_record_invoices_payments",
+   "fieldtype": "Check",
+   "label": "Record Invoices & Payments (Registrera fakturor och betalningar)"
+  },
+  {
+   "default": "0",
+   "fieldname": "can_edit_documents_emails",
+   "fieldtype": "Check",
+   "label": "Edit Documents & Emails (Redigera dokument och e-post)"
+  },
+  {
+   "default": "0",
+   "fieldname": "can_manage_settings",
+   "fieldtype": "Check",
+   "label": "Manage Settings (Hantera inställningar)"
+  },
+  {
+   "default": "0",
+   "fieldname": "can_manage_users",
+   "fieldtype": "Check",
+   "label": "Manage Users (Hantera användare)"
+  }
+ ],
+ "links": [],
+ "modified": "2026-12-26 23:30:00.000000",
+ "modified_by": "Administrator",
+ "module": "MiniPerfumes CRM",
+ "name": "CRM User Permission",
+ "naming_rule": "By fieldname",
+ "owner": "Administrator",
+ "permissions": [
+  {
+   "create": 1,
+   "delete": 1,
+   "read": 1,
+   "role": "System Manager",
+   "write": 1
+  },
+  {
+   "create": 1,
+   "delete": 0,
+   "read": 1,
+   "role": "Manager",
+   "write": 1
+  }
+ ],
+ "sort_field": "modified",
+ "sort_order": "DESC",
+ "states": [],
+ "track_changes": 1
+}

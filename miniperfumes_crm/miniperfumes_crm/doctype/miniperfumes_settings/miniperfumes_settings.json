@@ -1,0 +1,121 @@
+{
+ "actions": [],
+ "creation": "2026-12-26 23:30:00.000000",
+ "doctype": "DocType",
+ "engine": "InnoDB",
+ "field_order": [
+  "general_section",
+  "default_warehouse",
+  "allowed_trial_days",
+  "column_break_general",
+  "default_sales_payment_days",
+  "default_settlement_payment_days",
+  "email_section",
+  "enable_outbound_email",
+  "admin_email",
+  "column_break_email",
+  "delivery_manager_email"
+ ],
+ "fields": [
+  {
+   "fieldname": "general_section",
+   "fieldtype": "Section Break",
+   "label": "General & Defaults"
+  },
+  {
+   "default": "Main warehouse - LV",
+   "fieldname": "default_warehouse",
+   "fieldtype": "Link",
+   "label": "Default Stock Location",
+   "options": "Warehouse",
+   "reqd": 1
+  },
+  {
+   "default": "30,60",
+   "description": "Comma-separated approved trial durations in days (Rev. 21: 30,60).",
+   "fieldname": "allowed_trial_days",
+   "fieldtype": "Data",
+   "label": "Available Trial Periods (Days)",
+   "reqd": 1
+  },
+  {
+   "fieldname": "column_break_general",
+   "fieldtype": "Column Break"
+  },
+  {
+   "default": "30",
+   "fieldname": "default_sales_payment_days",
+   "fieldtype": "Int",
+   "label": "Sales Order Payment Terms (Days)",
+   "reqd": 1
+  },
+  {
+   "default": "10",
+   "fieldname": "default_settlement_payment_days",
+   "fieldtype": "Int",
+   "label": "Trial Settlement Payment Terms (Days)",
+   "reqd": 1
+  },
+  {
+   "fieldname": "email_section",
+   "fieldtype": "Section Break",
+   "label": "Email & Safety Controls"
+  },
+  {
+   "default": "0",
+   "description": "Master kill-switch. Must also be enabled in site_config.json (enable_crm_outbound_email=1) before any V2 email is sent.",
+   "fieldname": "enable_outbound_email",
+   "fieldtype": "Check",
+   "label": "Enable Outbound CRM Email"
+  },
+  {
+   "fieldname": "admin_email",
+   "fieldtype": "Data",
+   "label": "Admin Email (Invoice Basis)",
+   "options": "Email"
+  },
+  {
+   "fieldname": "column_break_email",
+   "fieldtype": "Column Break"
+  },
+  {
+   "fieldname": "delivery_manager_email",
+   "fieldtype": "Data",
+   "label": "Delivery Manager Email",
+   "options": "Email"
+  }
+ ],
+ "issingle": 1,
+ "links": [],
+ "modified": "2026-12-26 23:30:00.000000",
+ "modified_by": "Administrator",
+ "module": "MiniPerfumes CRM",
+ "name": "MiniPerfumes Settings",
+ "owner": "Administrator",
+ "permissions": [
+  {
+   "create": 1,
+   "delete": 1,
+   "email": 0,
+   "print": 0,
+   "read": 1,
+   "role": "System Manager",
+   "share": 0,
+   "write": 1
+  },
+  {
+   "create": 0,
+   "delete": 0,
+   "email": 0,
+   "print": 0,
+   "read": 1,
+   "role": "Manager",
+   "share": 0,
+   "write": 1
+  }
+ ],
+ "sort_field": "modified",
+ "sort_order": "DESC",
+ "states": [],
+ "track_changes": 1
+}
