@@ -1,0 +1,75 @@
+{
+ "actions": [],
+ "creation": "2026-12-27 00:45:00.000000",
+ "doctype": "DocType",
+ "editable_grid": 1,
+ "engine": "InnoDB",
+ "field_order": [
+  "item_code",
+  "item_name",
+  "so_detail",
+  "qty",
+  "tester_qty",
+  "received_qty",
+  "received_tester_qty"
+ ],
+ "fields": [
+  {
+   "fieldname": "item_code",
+   "fieldtype": "Link",
+   "in_list_view": 1,
+   "label": "Item",
+   "options": "Item",
+   "reqd": 1
+  },
+  {
+   "fieldname": "item_name",
+   "fieldtype": "Data",
+   "in_list_view": 1,
+   "label": "Item Name"
+  },
+  {
+   "fieldname": "so_detail",
+   "fieldtype": "Data",
+   "label": "Sales Order Item Ref"
+  },
+  {
+   "fieldname": "qty",
+   "fieldtype": "Float",
+   "in_list_view": 1,
+   "label": "Dispatched Qty",
+   "reqd": 1
+  },
+  {
+   "default": "0",
+   "fieldname": "tester_qty",
+   "fieldtype": "Float",
+   "in_list_view": 1,
+   "label": "Included Testers"
+  },
+  {
+   "default": "0",
+   "fieldname": "received_qty",
+   "fieldtype": "Float",
+   "in_list_view": 1,
+   "label": "Confirmed Shop Received Qty"
+  },
+  {
+   "default": "0",
+   "fieldname": "received_tester_qty",
+   "fieldtype": "Float",
+   "label": "Confirmed Received Testers"
+  }
+ ],
+ "istable": 1,
+ "links": [],
+ "modified": "2026-12-27 00:45:00.000000",
+ "modified_by": "Administrator",
+ "module": "MiniPerfumes CRM",
+ "name": "CRM Delivery Dispatch Item",
+ "owner": "Administrator",
+ "permissions": [],
+ "sort_field": "idx",
+ "sort_order": "ASC",
+ "states": []
+}

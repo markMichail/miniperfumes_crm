@@ -1,0 +1,138 @@
+{
+ "actions": [],
+ "autoname": "format:CRES-{######}",
+ "creation": "2026-12-27 00:45:00.000000",
+ "doctype": "DocType",
+ "engine": "InnoDB",
+ "field_order": [
+  "sales_order",
+  "order_type",
+  "item_code",
+  "warehouse",
+  "column_break_qty",
+  "reserved_qty",
+  "reserved_tester_qty",
+  "delivered_qty",
+  "cancelled_qty",
+  "remaining_qty",
+  "status"
+ ],
+ "fields": [
+  {
+   "fieldname": "sales_order",
+   "fieldtype": "Link",
+   "in_list_view": 1,
+   "label": "Sales Order",
+   "options": "Sales Order",
+   "reqd": 1,
+   "search_index": 1
+  },
+  {
+   "default": "Sales Order",
+   "fieldname": "order_type",
+   "fieldtype": "Select",
+   "in_list_view": 1,
+   "label": "Order Type",
+   "options": "Sales Order\nTrial Order",
+   "reqd": 1
+  },
+  {
+   "fieldname": "item_code",
+   "fieldtype": "Link",
+   "in_list_view": 1,
+   "label": "Item",
+   "options": "Item",
+   "reqd": 1,
+   "search_index": 1
+  },
+  {
+   "fieldname": "warehouse",
+   "fieldtype": "Link",
+   "in_list_view": 1,
+   "label": "Warehouse",
+   "options": "Warehouse",
+   "reqd": 1,
+   "search_index": 1
+  },
+  {
+   "fieldname": "column_break_qty",
+   "fieldtype": "Column Break"
+  },
+  {
+   "fieldname": "reserved_qty",
+   "fieldtype": "Float",
+   "in_list_view": 1,
+   "label": "Reserved Qty (Total)",
+   "reqd": 1
+  },
+  {
+   "default": "0",
+   "fieldname": "reserved_tester_qty",
+   "fieldtype": "Float",
+   "label": "Included Tester Qty"
+  },
+  {
+   "default": "0",
+   "fieldname": "delivered_qty",
+   "fieldtype": "Float",
+   "label": "Dispatched / Delivered Qty"
+  },
+  {
+   "default": "0",
+   "fieldname": "cancelled_qty",
+   "fieldtype": "Float",
+   "label": "Cancelled Qty"
+  },
+  {
+   "default": "0",
+   "fieldname": "remaining_qty",
+   "fieldtype": "Float",
+   "in_list_view": 1,
+   "label": "Remaining Reserved Qty",
+   "read_only": 1
+  },
+  {
+   "default": "Active",
+   "fieldname": "status",
+   "fieldtype": "Select",
+   "in_list_view": 1,
+   "label": "Status",
+   "options": "Active\nPartially Delivered\nFulfilled\nCancelled",
+   "read_only": 1
+  }
+ ],
+ "links": [],
+ "modified": "2026-12-27 00:45:00.000000",
+ "modified_by": "Administrator",
+ "module": "MiniPerfumes CRM",
+ "name": "CRM Stock Reservation",
+ "naming_rule": "Expression",
+ "owner": "Administrator",
+ "permissions": [
+  {
+   "create": 1,
+   "delete": 1,
+   "read": 1,
+   "role": "System Manager",
+   "write": 1
+  },
+  {
+   "create": 1,
+   "delete": 0,
+   "read": 1,
+   "role": "Manager",
+   "write": 1
+  },
+  {
+   "create": 0,
+   "delete": 0,
+   "read": 1,
+   "role": "Stock User",
+   "write": 1
+  }
+ ],
+ "sort_field": "modified",
+ "sort_order": "DESC",
+ "states": [],
+ "track_changes": 1
+}

@@ -96,6 +96,13 @@ def install_frappe_stub():
                 "Preset Version Slot": {},
                 "Sales Order Item": {},
                 "Delivery Note Item": {},
+                "Warehouse": {},
+                "Bin": {},
+                "Stock Entry": {},
+                "Delivery Note": {},
+                "CRM Stock Reservation": {},
+                "CRM Delivery Dispatch": {},
+                "Warehouse Task": {},
             }
             self.singles: dict[str, dict[str, Any]] = {
                 "MiniPerfumes Settings": {
@@ -204,6 +211,56 @@ def install_frappe_stub():
                 row_id = f"{name}-SLOT-{idx}"
                 pvs[row_id] = {"name": row_id, "parent": name, **s}
 
+    def _adjust_bin(item_code: str, warehouse: str, delta: float):
+        key = f"{item_code}::{warehouse}"
+        bins = fake_db.tables.setdefault("Bin", {})
+        row = bins.setdefault(key, {"name": key, "item_code": item_code, "warehouse": warehouse, "actual_qty": 0.0})
+        new_qty = round(float(row["actual_qty"]) + float(delta), 6)
+        if new_qty < -1e-6:
+            raise ValidationError(f"Negative stock not allowed for {item_code} in {warehouse} ({new_qty})")
+        row["actual_qty"] = max(0.0, new_qty)
+
+    def _apply_stock_movement(doctype: str, data: dict[str, Any]):
+        if doctype == "Stock Entry":
+            for it in data.get("items") or []:
+                ic = it["item_code"]
+                qty = float(it["qty"])
+                if it.get("s_warehouse"):
+                    _adjust_bin(ic, it["s_warehouse"], -qty)
+                if it.get("t_warehouse"):
+                    _adjust_bin(ic, it["t_warehouse"], qty)
+        elif doctype == "Delivery Note":
+            for it in data.get("items") or []:
+                ic = it["item_code"]
+                qty = float(it["qty"])
+                wh = it.get("warehouse") or data.get("set_warehouse")
+                if wh:
+                    _adjust_bin(ic, wh, -qty)
+
+    def _apply_doctype_validate(doctype: str, doc_obj: Any):
+        if doctype == "CRM Stock Reservation":
+            reserved = float(doc_obj.get("reserved_qty") or 0)
+            testers = float(doc_obj.get("reserved_tester_qty") or 0)
+            delivered = float(doc_obj.get("delivered_qty") or 0)
+            cancelled = float(doc_obj.get("cancelled_qty") or 0)
+            if reserved <= 0:
+                raise ValidationError("Reserved quantity must be > 0.")
+            if testers < 0 or testers > reserved:
+                raise ValidationError("Invalid tester qty.")
+            if delivered + cancelled > reserved + 1e-6:
+                raise ValidationError("Delivered + cancelled exceeds reserved.")
+            rem = max(0.0, round(reserved - delivered - cancelled, 6))
+            doc_obj.remaining_qty = rem
+            if rem == 0:
+                doc_obj.status = "Fulfilled" if delivered > 0 else "Cancelled"
+            elif delivered > 0:
+                doc_obj.status = "Partially Delivered"
+            else:
+                doc_obj.status = "Active"
+        elif doctype == "Warehouse Task":
+            if not (doc_obj.get("title") or "").strip():
+                raise ValidationError("Task title is required.")
+
     def _make_doc_wrapper(doctype: str, initial: dict[str, Any] | None = None, is_new: bool = True):
         class _Doc(Document):
             def insert(self, ignore_permissions=False):
@@ -218,19 +275,32 @@ def install_frappe_stub():
                     name = data.get("name") or data.get("customer_name")
                 elif doctype == "Order Preset":
                     name = data.get("name") or data.get("preset_name")
+                elif doctype == "Warehouse":
+                    wh_name = data.get("warehouse_name") or data.get("name")
+                    name = wh_name if str(wh_name).endswith(" - LV") else f"{wh_name} - LV"
                 elif doctype == "Customer Company":
                     name = data.get("name") or fake_db.next_name(doctype, "COMP")
                 elif doctype == "Preset Configuration Version":
                     name = data.get("name") or fake_db.next_name(doctype, "PCV")
+                elif doctype == "CRM Stock Reservation":
+                    name = data.get("name") or fake_db.next_name(doctype, "CRES")
+                elif doctype == "CRM Delivery Dispatch":
+                    name = data.get("name") or fake_db.next_name(doctype, "CDISP")
+                elif doctype == "Warehouse Task":
+                    name = data.get("name") or fake_db.next_name(doctype, "WTASK")
+                elif doctype == "Stock Entry":
+                    name = data.get("name") or fake_db.next_name(doctype, "MAT-STE")
+                elif doctype == "Delivery Note":
+                    name = data.get("name") or fake_db.next_name(doctype, "MAT-DN")
                 else:
                     name = data.get("name") or fake_db.next_name(doctype, "DOC")
 
                 self.name = name
-                data["name"] = name
+                _apply_doctype_validate(doctype, self)
                 if hasattr(self, "validate"):
                     self.validate()
-                    data = self.as_dict()
-                    data["name"] = name
+                data = self.as_dict()
+                data["name"] = name
 
                 if name in fake_db.tables.setdefault(doctype, {}):
                     raise ValidationError(f"Duplicate primary key: {name}")
@@ -243,12 +313,20 @@ def install_frappe_stub():
             def save(self, ignore_permissions=False):
                 if self._is_new:
                     return self.insert(ignore_permissions=ignore_permissions)
+                _apply_doctype_validate(doctype, self)
                 if hasattr(self, "validate"):
                     self.validate()
                 data = self.as_dict()
                 fake_db.tables.setdefault(doctype, {})[self.name] = copy.deepcopy(data)
                 _sync_child_tables(doctype, self.name, data)
                 self._before_save = _Doc(**copy.deepcopy(data))
+                return self
+
+            def submit(self):
+                self.docstatus = 1
+                data = self.as_dict()
+                _apply_stock_movement(doctype, data)
+                fake_db.tables.setdefault(doctype, {})[self.name] = copy.deepcopy(data)
                 return self
 
         d = _Doc(**copy.deepcopy(initial or {}))

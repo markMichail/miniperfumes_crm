@@ -1,0 +1,204 @@
+{
+ "actions": [],
+ "autoname": "format:CDISP-{######}",
+ "creation": "2026-12-27 00:45:00.000000",
+ "doctype": "DocType",
+ "engine": "InnoDB",
+ "field_order": [
+  "sales_order",
+  "order_type",
+  "customer",
+  "source_warehouse",
+  "transit_warehouse",
+  "column_break_status",
+  "delivery_method",
+  "dispatch_date",
+  "dispatched_by",
+  "status",
+  "received_at",
+  "received_by",
+  "links_section",
+  "dispatch_stock_entry",
+  "receipt_stock_entry",
+  "delivery_note",
+  "column_break_correction",
+  "correction_stock_entry",
+  "correction_reason",
+  "comments",
+  "items_section",
+  "items"
+ ],
+ "fields": [
+  {
+   "fieldname": "sales_order",
+   "fieldtype": "Link",
+   "in_list_view": 1,
+   "label": "Sales Order",
+   "options": "Sales Order",
+   "reqd": 1,
+   "search_index": 1
+  },
+  {
+   "default": "Sales Order",
+   "fieldname": "order_type",
+   "fieldtype": "Select",
+   "in_list_view": 1,
+   "label": "Order Type",
+   "options": "Sales Order\nTrial Order",
+   "reqd": 1
+  },
+  {
+   "fieldname": "customer",
+   "fieldtype": "Link",
+   "in_list_view": 1,
+   "label": "Shop (Customer)",
+   "options": "Customer",
+   "reqd": 1
+  },
+  {
+   "fieldname": "source_warehouse",
+   "fieldtype": "Link",
+   "label": "Source Warehouse",
+   "options": "Warehouse",
+   "reqd": 1
+  },
+  {
+   "default": "Goods In Transit - LV",
+   "fieldname": "transit_warehouse",
+   "fieldtype": "Link",
+   "label": "Transit Warehouse",
+   "options": "Warehouse",
+   "reqd": 1
+  },
+  {
+   "fieldname": "column_break_status",
+   "fieldtype": "Column Break"
+  },
+  {
+   "fieldname": "delivery_method",
+   "fieldtype": "Data",
+   "label": "Delivery Method"
+  },
+  {
+   "fieldname": "dispatch_date",
+   "fieldtype": "Date",
+   "in_list_view": 1,
+   "label": "Dispatch Date"
+  },
+  {
+   "fieldname": "dispatched_by",
+   "fieldtype": "Link",
+   "label": "Dispatched By",
+   "options": "User"
+  },
+  {
+   "default": "Dispatched",
+   "fieldname": "status",
+   "fieldtype": "Select",
+   "in_list_view": 1,
+   "label": "Status",
+   "options": "Dispatched\nReceived\nCorrected\nCancelled",
+   "reqd": 1
+  },
+  {
+   "fieldname": "received_at",
+   "fieldtype": "Datetime",
+   "label": "Shop Receipt Confirmed At"
+  },
+  {
+   "fieldname": "received_by",
+   "fieldtype": "Link",
+   "label": "Shop Receipt Confirmed By",
+   "options": "User"
+  },
+  {
+   "fieldname": "links_section",
+   "fieldtype": "Section Break",
+   "label": "Linked Stock & Delivery Entries"
+  },
+  {
+   "fieldname": "dispatch_stock_entry",
+   "fieldtype": "Link",
+   "label": "Dispatch Stock Entry (To Transit)",
+   "options": "Stock Entry"
+  },
+  {
+   "fieldname": "receipt_stock_entry",
+   "fieldtype": "Link",
+   "label": "Receipt Stock Entry (To Trial)",
+   "options": "Stock Entry"
+  },
+  {
+   "fieldname": "delivery_note",
+   "fieldtype": "Link",
+   "label": "Delivery Note (Sales Order Receipt)",
+   "options": "Delivery Note"
+  },
+  {
+   "fieldname": "column_break_correction",
+   "fieldtype": "Column Break"
+  },
+  {
+   "fieldname": "correction_stock_entry",
+   "fieldtype": "Link",
+   "label": "Compensating Correction Entry",
+   "options": "Stock Entry"
+  },
+  {
+   "fieldname": "correction_reason",
+   "fieldtype": "Small Text",
+   "label": "Correction Reason"
+  },
+  {
+   "fieldname": "comments",
+   "fieldtype": "Small Text",
+   "label": "Delivery Comments"
+  },
+  {
+   "fieldname": "items_section",
+   "fieldtype": "Section Break",
+   "label": "Dispatched & Received Items"
+  },
+  {
+   "fieldname": "items",
+   "fieldtype": "Table",
+   "label": "Items",
+   "options": "CRM Delivery Dispatch Item",
+   "reqd": 1
+  }
+ ],
+ "links": [],
+ "modified": "2026-12-27 00:45:00.000000",
+ "modified_by": "Administrator",
+ "module": "MiniPerfumes CRM",
+ "name": "CRM Delivery Dispatch",
+ "naming_rule": "Expression",
+ "owner": "Administrator",
+ "permissions": [
+  {
+   "create": 1,
+   "delete": 0,
+   "read": 1,
+   "role": "System Manager",
+   "write": 1
+  },
+  {
+   "create": 1,
+   "delete": 0,
+   "read": 1,
+   "role": "Manager",
+   "write": 1
+  },
+  {
+   "create": 1,
+   "delete": 0,
+   "read": 1,
+   "role": "Stock User",
+   "write": 1
+  }
+ ],
+ "sort_field": "modified",
+ "sort_order": "DESC",
+ "states": [],
+ "track_changes": 1
+}
