@@ -3,15 +3,57 @@
 @tailwind utilities;
 
 :root {
-  --mp-surface: #f5f5f2;
+  --mp-surface: #f7f7f5;
   --mp-card: #ffffff;
-  --mp-border: #e5e6df;
-  --mp-ink: #1c1e1a;
-  --mp-accent: #b5c935;
+  --mp-border: #e8e8e2;
+  --mp-border-strong: #ddddcf;
+  --mp-ink: #111827;
+  --mp-muted: #72756b;
+  --mp-accent: #b8cf30;
+  --mp-accent-soft: #f2f6dc;
+  --mp-accent-pill: #eff4cf;
+  --mp-navy: #111827;
 }
 
 body {
   background-color: var(--mp-surface);
   color: var(--mp-ink);
-  font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Inter, sans-serif;
+  font-family: Inter, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+  -webkit-font-smoothing: antialiased;
+}
+
+@layer components {
+  .mp-card {
+    @apply bg-white border border-[#e8e8e2] rounded-2xl shadow-[0_1px_2px_rgba(16,24,40,0.03)];
+  }
+  .mp-input {
+    @apply w-full h-11 rounded-xl border border-[#e1e2da] bg-white px-3.5 text-[14px] text-[#111827] placeholder-[#9a9d92] focus:outline-none focus:border-[#b8cf30] focus:ring-2 focus:ring-[#eff4cf] transition-colors disabled:bg-[#f6f6f3] disabled:text-[#7c7f74];
+  }
+  .mp-textarea {
+    @apply w-full rounded-xl border border-[#e1e2da] bg-white px-3.5 py-2.5 text-[14px] text-[#111827] placeholder-[#9a9d92] focus:outline-none focus:border-[#b8cf30] focus:ring-2 focus:ring-[#eff4cf] transition-colors;
+  }
+  .mp-label {
+    @apply block text-[12px] font-medium text-[#5c6055] mb-1.5;
+  }
+  .mp-btn-primary {
+    @apply inline-flex items-center justify-center gap-2 px-4 py-2.5 rounded-xl bg-[#111827] text-white text-[13.5px] font-medium hover:bg-[#1f2937] disabled:opacity-40 transition-colors cursor-pointer;
+  }
+  .mp-btn-secondary {
+    @apply inline-flex items-center justify-center gap-2 px-4 py-2 rounded-xl bg-white border border-[#e1e2da] text-[#111827] text-[13.5px] font-medium hover:border-[#c8d855] hover:bg-[#fafaf8] disabled:opacity-40 transition-colors cursor-pointer;
+  }
+  .mp-btn-sm {
+    @apply inline-flex items-center justify-center gap-1.5 px-3 py-1.5 rounded-lg bg-white border border-[#e1e2da] text-[#111827] text-[12.5px] font-medium hover:border-[#c8d855] hover:bg-[#fafaf8] transition-colors cursor-pointer;
+  }
+  .mp-tab-pill {
+    @apply px-4 py-2 rounded-xl text-[13.5px] font-medium transition-colors cursor-pointer;
+  }
+  .mp-tab-pill-active {
+    @apply bg-[#eff4cf] text-[#111827] font-semibold;
+  }
+  .mp-tab-pill-idle {
+    @apply text-[#64685d] hover:bg-[#efefe9] hover:text-[#111827];
+  }
+  .mp-footer-strip {
+    @apply pt-6 mt-4 border-t border-[#eaeae3] flex flex-wrap items-center justify-between gap-2 text-[11.5px] text-[#94978c];
+  }
 }

@@ -1,6 +1,7 @@
 <script setup>
 import { computed, onMounted, reactive, ref } from "vue";
-import { Badge, Button } from "frappe-ui";
+import PageHeader from "../components/PageHeader.vue";
+import StatusPill from "../components/StatusPill.vue";
 import { callCrmApi, makeIdempotencyKey } from "../lib/api";
 import { hasPerm } from "../lib/context";
 
@@ -11,10 +12,10 @@ const templates = ref([]);
 const loading = ref(true);
 const search = ref("");
 const category = ref("");
+const statusFilter = ref("active");
 const notice = ref("");
 const errorMsg = ref("");
 
-// Single product modal
 const showProductModal = ref(false);
 const productForm = reactive({
   item_code: "",
@@ -28,17 +29,14 @@ const productForm = reactive({
   is_active: true,
 });
 
-// Atomic Bulk Editor (View 47)
 const selectedCodes = ref([]);
 const bulkMode = ref(false);
 const bulkRows = ref([]);
 
-// Barcode scanner lookup modal (View 36)
 const showScannerModal = ref(false);
 const scanCode = ref("");
 const scanResult = ref(null);
 
-// Preset version history modal
 const historyPreset = ref(null);
 const presetHistory = ref([]);
 
@@ -61,10 +59,17 @@ async function loadAll() {
   }
 }
 
+const activeProductsCount = computed(() => products.value.filter((p) => p.is_active).length);
+
 const filteredProducts = computed(() => {
   const q = search.value.trim().toLowerCase();
   return products.value.filter((p) => {
-    if (category.value && p.custom_type !== category.value) return false;
+    if (statusFilter.value === "active" && !p.is_active) return false;
+    if (category.value === "Niche") {
+      if ((p.custom_range || "Standard") !== "Niche") return false;
+    } else if (category.value && p.custom_type !== category.value) {
+      return false;
+    }
     if (!q) return true;
     return (
       String(p.item_code || "").toLowerCase().includes(q) ||
@@ -73,6 +78,14 @@ const filteredProducts = computed(() => {
     );
   });
 });
+
+function toggleSelectAllFiltered() {
+  if (selectedCodes.value.length === filteredProducts.value.length) {
+    selectedCodes.value = [];
+  } else {
+    selectedCodes.value = filteredProducts.value.map((p) => p.item_code);
+  }
+}
 
 function openProductModal(row = null) {
   if (row) {
@@ -204,133 +217,194 @@ onMounted(loadAll);
 </script>
 
 <template>
-  <div class="space-y-4">
-    <div class="flex flex-wrap items-end justify-between gap-3">
-      <div>
-        <div class="text-xs font-semibold uppercase tracking-wider text-[#6b6e65]">Katalog, ställ &amp; priser</div>
-        <h1 class="text-2xl font-bold tracking-tight">Produkter &amp; priser.</h1>
-      </div>
-      <div class="flex flex-wrap gap-2">
-        <Button variant="subtle" @click="showScannerModal = true">Testa streckkod</Button>
-        <Button
-          v-if="activeTab === 'products' && selectedCodes.length && hasPerm('can_edit_products_prices_presets')"
-          variant="subtle"
-          @click="startBulkEdit"
-        >
-          Massredigera ({{ selectedCodes.length }})
-        </Button>
+  <!-- 1-to-1 DESIGNFÖRSLAG 10 · 19 Produkter & priser (PDF p. 31) -->
+  <div class="space-y-6">
+    <PageHeader
+      eyebrow="Ditt sortiment, dina förval"
+      title="Produkter & priser"
+      subtitle="Ändra priser, välj dofter och förbered ställen inför nästa säljdag."
+    >
+      <template #actions>
+        <button type="button" class="mp-btn-secondary" @click="showScannerModal = true">Testa streckkod</button>
         <button
           v-if="activeTab === 'products' && hasPerm('can_edit_products_prices_presets')"
           type="button"
-          class="px-4 py-2 rounded-lg bg-[#1c1e1a] text-white text-sm font-medium"
+          class="mp-btn-primary"
           @click="openProductModal()"
         >
           + Ny produkt
         </button>
+      </template>
+    </PageHeader>
+
+    <!-- Horizontal Summary Strip Bar matching PDF p. 31 -->
+    <div class="mp-card px-6 py-4 flex flex-wrap items-center justify-between gap-4 text-[13.5px]">
+      <div class="flex flex-wrap items-center gap-6 divide-x divide-[#efefe9]">
+        <div>
+          <span class="text-[#8b8e83] mr-2">Produkter</span>
+          <strong class="text-[#111827] tabular-nums">{{ activeProductsCount }} aktiva</strong>
+        </div>
+        <div class="pl-6">
+          <span class="text-[#8b8e83] mr-2">Förvalda ställ</span>
+          <strong class="text-[#111827] tabular-nums">{{ presets.length }} förval</strong>
+        </div>
+        <div class="pl-6">
+          <span class="text-[#8b8e83] mr-2">Prislistor</span>
+          <strong class="text-[#111827]">SEK &amp; DKK</strong>
+        </div>
       </div>
+      <span class="text-[12px] text-[#8b8e83]">Prisändringar gäller endast nya dokument · historiska order förblir låsta</span>
     </div>
 
-    <div class="flex gap-2">
+    <!-- Soft Lime Pill Tabs -->
+    <div class="flex flex-wrap gap-2">
       <button
         v-for="tab in [
-          { id: 'products', label: `Produkter (${products.length})` },
-          { id: 'presets', label: `Förvalda ställ (${presets.length})` },
-          { id: 'templates', label: `Ställmallar (${templates.length})` },
+          { id: 'products', label: 'Produkter' },
+          { id: 'presets', label: 'Förvalda ställ' },
+          { id: 'templates', label: 'Ställmallar' },
         ]"
         :key="tab.id"
         type="button"
         @click="activeTab = tab.id"
-        :class="['px-3.5 py-1.5 rounded-lg text-sm font-medium', activeTab === tab.id ? 'bg-[#1c1e1a] text-white' : 'bg-white border border-[#e5e6df]']"
+        :class="['mp-tab-pill', activeTab === tab.id ? 'mp-tab-pill-active' : 'mp-tab-pill-idle']"
       >
         {{ tab.label }}
       </button>
     </div>
 
-    <div v-if="notice" class="bg-[#f3f6df] border border-[#dce4a8] text-xs px-3 py-2 rounded-lg">{{ notice }}</div>
-    <div v-if="errorMsg" class="bg-red-50 border border-red-200 text-red-700 text-xs px-3 py-2 rounded-lg whitespace-pre-line">{{ errorMsg }}</div>
+    <div v-if="notice" class="bg-[#f2f6dc] border border-[#dce4a8] text-[#3f4a14] text-[13px] px-4 py-3 rounded-xl">{{ notice }}</div>
+    <div v-if="errorMsg" class="bg-red-50 border border-red-200 text-red-700 text-[13px] px-4 py-3 rounded-xl whitespace-pre-line">{{ errorMsg }}</div>
 
     <!-- TAB 1: PRODUCTS -->
-    <div v-if="activeTab === 'products'" class="bg-white border border-[#e5e6df] rounded-xl p-4 space-y-4">
-      <div class="flex flex-wrap gap-2.5">
-        <input v-model="search" type="search" placeholder="Sök kod, namn eller streckkod…" class="flex-1 min-w-[200px] rounded-lg border border-[#e5e6df] px-3 py-1.5 text-sm" />
-        <select v-model="category" class="rounded-lg border border-[#e5e6df] px-3 py-1.5 text-sm">
-          <option value="">Alla kategorier</option>
-          <option value="Pocket">Pocket</option>
-          <option value="Mini">Mini</option>
-        </select>
+    <div v-if="activeTab === 'products'" class="mp-card overflow-hidden">
+      <!-- Filter Toolbar -->
+      <div class="p-5 space-y-3.5 border-b border-[#f0f0eb]">
+        <div class="flex flex-wrap items-center gap-3">
+          <input v-model="search" type="search" placeholder="Sök kod, doftnamn eller streckkod…" class="mp-input flex-1 min-w-[220px]" />
+          <select v-model="statusFilter" class="mp-input w-44">
+            <option value="active">Visa: Aktiva</option>
+            <option value="all">Visa: Alla</option>
+          </select>
+        </div>
+
+        <div class="flex flex-wrap items-center justify-between gap-2">
+          <div class="flex flex-wrap gap-1.5">
+            <button
+              v-for="cat in [
+                { val: '', label: 'Alla' },
+                { val: 'Pocket', label: 'Pocket' },
+                { val: 'Mini', label: 'Mini' },
+                { val: 'Niche', label: 'Niche' },
+              ]"
+              :key="cat.label"
+              type="button"
+              @click="category = cat.val"
+              :class="['px-3.5 py-1.5 rounded-xl text-[12.5px] font-medium transition-colors', category === cat.val ? 'bg-[#eff4cf] text-[#111827] font-semibold' : 'text-[#64685d] hover:bg-[#f5f5f2]']"
+            >
+              {{ cat.label }}
+            </button>
+          </div>
+          <span class="text-[12px] text-[#8b8e83]">{{ filteredProducts.length }} träffar</span>
+        </div>
+      </div>
+
+      <!-- Pale Sage Selection / Bulk Edit Bar (PDF p. 31) -->
+      <div class="bg-[#f4f6e9] border-b border-[#e5eac6] px-5 py-3 flex flex-wrap items-center justify-between gap-3 text-[13px]">
+        <label class="inline-flex items-center gap-2.5 cursor-pointer font-medium text-[#3f4a14]">
+          <input
+            type="checkbox"
+            class="w-4 h-4 rounded accent-[#111827]"
+            :checked="filteredProducts.length > 0 && selectedCodes.length === filteredProducts.length"
+            @change="toggleSelectAllFiltered"
+          />
+          <span>{{ selectedCodes.length ? `${selectedCodes.length} valda` : `Markera alla ${filteredProducts.length} träffar` }}</span>
+        </label>
+        <button
+          v-if="hasPerm('can_edit_products_prices_presets')"
+          type="button"
+          :disabled="!selectedCodes.length"
+          class="mp-btn-sm disabled:opacity-40"
+          @click="startBulkEdit"
+        >
+          Massredigera ({{ selectedCodes.length }})
+        </button>
       </div>
 
       <!-- Inline Atomic Bulk Editor -->
-      <div v-if="bulkMode" class="bg-[#f8f8f5] border border-[#dce4a8] rounded-xl p-4 space-y-3">
+      <div v-if="bulkMode" class="p-5 bg-[#fafaf6] border-b border-[#e5eac6] space-y-3">
         <div class="flex items-center justify-between">
-          <div class="font-semibold text-sm">Atomär massredigering ({{ bulkRows.length }} valda produkter)</div>
+          <div class="font-semibold text-[14px]">Atomär massredigering ({{ bulkRows.length }} valda produkter)</div>
           <div class="flex gap-2">
-            <Button size="sm" variant="subtle" @click="bulkMode = false">Avbryt</Button>
-            <button type="button" class="px-3 py-1.5 rounded-lg bg-[#1c1e1a] text-white text-xs font-medium" @click="commitBulkEdit">
-              Spara alla ändringar
-            </button>
+            <button type="button" class="mp-btn-sm" @click="bulkMode = false">Avbryt</button>
+            <button type="button" class="mp-btn-primary py-1.5 text-xs" @click="commitBulkEdit">Spara alla ändringar</button>
           </div>
         </div>
         <div class="overflow-x-auto">
-          <table class="w-full text-xs text-left">
+          <table class="w-full text-[12.5px] text-left">
             <thead>
-              <tr class="text-[#6b6e65] border-b border-[#e5e6df]">
-                <th class="py-1.5 pr-2">Kod</th>
-                <th class="py-1.5 pr-2">Serie</th>
-                <th class="py-1.5 pr-2">Streckkod</th>
-                <th class="py-1.5 pr-2">SEK</th>
-                <th class="py-1.5">DKK</th>
+              <tr class="text-[#8b8e83] border-b border-[#e8e8e2]">
+                <th class="py-2 pr-2">Kod</th>
+                <th class="py-2 pr-2">Serie</th>
+                <th class="py-2 pr-2">Streckkod</th>
+                <th class="py-2 pr-2">SEK</th>
+                <th class="py-2">DKK</th>
               </tr>
             </thead>
             <tbody class="divide-y divide-[#efefe9]">
               <tr v-for="r in bulkRows" :key="r.item_code">
-                <td class="py-1.5 pr-2 font-medium">{{ r.item_code }}</td>
-                <td class="py-1.5 pr-2">
-                  <select v-model="r.custom_range" class="rounded border border-[#e5e6df] px-2 py-1">
+                <td class="py-2 pr-2 font-semibold">{{ r.item_code }}</td>
+                <td class="py-2 pr-2">
+                  <select v-model="r.custom_range" class="mp-input h-9 text-xs">
                     <option value="Standard">Standard</option>
                     <option value="Niche">Niche</option>
                   </select>
                 </td>
-                <td class="py-1.5 pr-2"><input v-model="r.barcode" class="rounded border border-[#e5e6df] px-2 py-1 w-36" /></td>
-                <td class="py-1.5 pr-2"><input v-model.number="r.price_sek" type="number" class="rounded border border-[#e5e6df] px-2 py-1 w-20" /></td>
-                <td class="py-1.5"><input v-model.number="r.price_dkk" type="number" class="rounded border border-[#e5e6df] px-2 py-1 w-20" /></td>
+                <td class="py-2 pr-2"><input v-model="r.barcode" class="mp-input h-9 text-xs w-40" /></td>
+                <td class="py-2 pr-2"><input v-model.number="r.price_sek" type="number" class="mp-input h-9 text-xs w-24" /></td>
+                <td class="py-2"><input v-model.number="r.price_dkk" type="number" class="mp-input h-9 text-xs w-24" /></td>
               </tr>
             </tbody>
           </table>
         </div>
       </div>
 
+      <!-- Product Table -->
       <div class="overflow-x-auto">
-        <table class="w-full text-sm text-left">
-          <thead class="text-xs uppercase text-[#6b6e65] border-b border-[#e5e6df]">
-            <tr>
-              <th class="py-2 pr-2 w-8"></th>
-              <th class="py-2 pr-3">Artikel</th>
-              <th class="py-2 pr-3">Kategori / Serie</th>
-              <th class="py-2 pr-3">Streckkod</th>
-              <th class="py-2 pr-3 text-right">SEK</th>
-              <th class="py-2 pr-3 text-right">DKK</th>
-              <th class="py-2 text-right">Åtgärd</th>
+        <table class="w-full text-[13.5px] text-left border-collapse">
+          <thead>
+            <tr class="text-[11.5px] text-[#8b8e83] border-b border-[#efefe9]">
+              <th class="py-3 pl-5 pr-2 w-8"></th>
+              <th class="py-3 pr-3 font-medium">Produkt</th>
+              <th class="py-3 pr-3 font-medium">Kategori / serie</th>
+              <th class="py-3 pr-3 font-medium">Streckkod</th>
+              <th class="py-3 pr-3 text-right font-medium">SEK</th>
+              <th class="py-3 pr-3 text-right font-medium">DKK</th>
+              <th class="py-3 pr-3 font-medium">Status</th>
+              <th class="py-3 pr-5 text-right font-medium"></th>
             </tr>
           </thead>
-          <tbody class="divide-y divide-[#efefe9]">
-            <tr v-if="loading"><td colspan="7" class="py-6 text-center text-[#6b6e65]">Laddar produkter…</td></tr>
-            <tr v-for="p in filteredProducts" :key="p.item_code" class="hover:bg-[#f8f8f5]">
-              <td class="py-2 pr-2">
-                <input type="checkbox" :value="p.item_code" v-model="selectedCodes" />
+          <tbody class="divide-y divide-[#f2f2ec]">
+            <tr v-if="loading"><td colspan="8" class="py-8 text-center text-[#7c7f74]">Laddar produkter…</td></tr>
+            <tr v-for="p in filteredProducts" :key="p.item_code" class="hover:bg-[#fafaf8]">
+              <td class="py-3.5 pl-5 pr-2">
+                <input type="checkbox" :value="p.item_code" v-model="selectedCodes" class="w-4 h-4 rounded accent-[#111827]" />
               </td>
-              <td class="py-2 pr-3">
-                <div class="font-medium">{{ p.item_code }}</div>
-                <div class="text-xs text-[#6b6e65]">{{ p.item_name }}</div>
+              <td class="py-3.5 pr-3">
+                <div class="font-semibold text-[#111827]">{{ p.item_code }}</div>
+                <div class="text-[12px] text-[#7c7f74]">{{ p.item_name }}</div>
               </td>
-              <td class="py-2 pr-3 text-xs">{{ p.custom_type }} · {{ p.custom_range || "Standard" }}</td>
-              <td class="py-2 pr-3 text-xs font-mono">{{ p.barcode || "—" }}</td>
-              <td class="py-2 pr-3 text-right font-medium">{{ p.price_sek }} kr</td>
-              <td class="py-2 pr-3 text-right font-medium">{{ p.price_dkk }} kr</td>
-              <td class="py-2 text-right">
-                <Button v-if="hasPerm('can_edit_products_prices_presets')" size="sm" variant="subtle" @click="openProductModal(p)">
+              <td class="py-3.5 pr-3 text-[12.5px] text-[#5c6055]">{{ p.custom_type }} · {{ p.custom_range || "Standard" }}</td>
+              <td class="py-3.5 pr-3 text-[12px] font-mono text-[#5c6055]">{{ p.barcode || "—" }}</td>
+              <td class="py-3.5 pr-3 text-right font-semibold tabular-nums">{{ p.price_sek }} kr</td>
+              <td class="py-3.5 pr-3 text-right font-semibold tabular-nums">{{ p.price_dkk }} kr</td>
+              <td class="py-3.5 pr-3">
+                <StatusPill :tone="p.is_active ? 'sage' : 'neutral'">{{ p.is_active ? "Aktiv" : "Inaktiv" }}</StatusPill>
+              </td>
+              <td class="py-3.5 pr-5 text-right">
+                <button v-if="hasPerm('can_edit_products_prices_presets')" type="button" class="mp-btn-sm" @click="openProductModal(p)">
                   Redigera
-                </Button>
+                </button>
               </td>
             </tr>
           </tbody>
@@ -340,130 +414,133 @@ onMounted(loadAll);
 
     <!-- TAB 2: PRESETS -->
     <div v-else-if="activeTab === 'presets'" class="grid grid-cols-1 md:grid-cols-2 gap-4">
-      <div v-for="pr in presets" :key="pr.name" class="bg-white border border-[#e5e6df] rounded-xl p-4 space-y-2.5">
+      <div v-for="pr in presets" :key="pr.name" class="mp-card p-5 space-y-3">
         <div class="flex items-start justify-between gap-2">
           <div>
-            <div class="font-semibold">{{ pr.preset_name }}</div>
-            <div class="text-xs text-[#6b6e65]">{{ pr.container_template }} · {{ pr.available_for }}</div>
+            <div class="font-semibold text-[15px] text-[#111827]">{{ pr.preset_name }}</div>
+            <div class="text-[12.5px] text-[#7c7f74]">{{ pr.container_template }} · {{ pr.available_for }}</div>
           </div>
-          <Badge theme="gray" variant="subtle">{{ pr.custom_current_barcode || "Ej versionerad" }}</Badge>
+          <StatusPill tone="sage">{{ pr.custom_current_barcode || "Ej versionerad" }}</StatusPill>
         </div>
-        <div class="text-xs text-[#4a4d45] flex justify-between">
-          <span>SEK: <strong>{{ pr.custom_price }} kr</strong> · DKK: <strong>{{ pr.custom_price_dkk }} kr</strong></span>
+        <div class="text-[13px] text-[#4f5249] flex justify-between pt-2 border-t border-[#f0f0eb]">
+          <span class="tabular-nums">SEK: <strong>{{ pr.custom_price }} kr</strong> · DKK: <strong>{{ pr.custom_price_dkk }} kr</strong></span>
           <span>{{ (pr.preset_items || []).length }} fack</span>
         </div>
-        <div class="flex justify-end pt-1">
-          <Button size="sm" variant="subtle" @click="openPresetHistory(pr)">Streckkodshistorik</Button>
+        <div class="flex justify-end">
+          <button type="button" class="mp-btn-sm" @click="openPresetHistory(pr)">Streckkodshistorik</button>
         </div>
       </div>
     </div>
 
     <!-- TAB 3: STAND TEMPLATES -->
     <div v-else class="grid grid-cols-1 md:grid-cols-2 gap-4">
-      <div v-for="tpl in templates" :key="tpl.name" class="bg-white border border-[#e5e6df] rounded-xl p-4 space-y-3 text-sm">
-        <div class="flex items-center justify-between">
+      <div v-for="tpl in templates" :key="tpl.name" class="mp-card p-5 space-y-4">
+        <div class="flex items-center justify-between border-b border-[#f0f0eb] pb-3">
           <div>
-            <div class="font-semibold">{{ tpl.template_name }}</div>
-            <div class="text-xs text-[#6b6e65]">
+            <div class="font-semibold text-[15px] text-[#111827]">{{ tpl.template_name }}</div>
+            <div class="text-[12.5px] text-[#7c7f74]">
               {{ tpl.item_type }} · {{ tpl.slots }} fack × {{ tpl.slot_size }} = <strong>{{ tpl.total_capacity }} st totalt</strong>
             </div>
           </div>
-          <Badge theme="gray" variant="subtle">{{ tpl.available_for }}</Badge>
+          <StatusPill tone="neutral">{{ tpl.available_for }}</StatusPill>
         </div>
-        <div class="grid grid-cols-2 gap-2 text-xs">
-          <label>
-            <span class="text-[#6b6e65]">Säljbara st</span>
-            <input v-model.number="tpl.custom_saleable_qty" type="number" class="mt-1 w-full rounded border border-[#e5e6df] px-2 py-1" />
-          </label>
-          <label>
-            <span class="text-[#6b6e65]">Testare st</span>
-            <input v-model.number="tpl.custom_tester_qty" type="number" class="mt-1 w-full rounded border border-[#e5e6df] px-2 py-1" />
-          </label>
-          <label>
-            <span class="text-[#6b6e65]">Ställvärde SEK</span>
-            <input v-model.number="tpl.custom_stand_value_sek" type="number" class="mt-1 w-full rounded border border-[#e5e6df] px-2 py-1" />
-          </label>
-          <label>
-            <span class="text-[#6b6e65]">Ställvärde DKK</span>
-            <input v-model.number="tpl.custom_stand_value_dkk" type="number" class="mt-1 w-full rounded border border-[#e5e6df] px-2 py-1" />
-          </label>
+        <div class="grid grid-cols-2 gap-3">
+          <div>
+            <label class="mp-label">Säljbara st</label>
+            <input v-model.number="tpl.custom_saleable_qty" type="number" class="mp-input h-10" />
+          </div>
+          <div>
+            <label class="mp-label">Testare st</label>
+            <input v-model.number="tpl.custom_tester_qty" type="number" class="mp-input h-10" />
+          </div>
+          <div>
+            <label class="mp-label">Ställvärde SEK</label>
+            <input v-model.number="tpl.custom_stand_value_sek" type="number" class="mp-input h-10" />
+          </div>
+          <div>
+            <label class="mp-label">Ställvärde DKK</label>
+            <input v-model.number="tpl.custom_stand_value_dkk" type="number" class="mp-input h-10" />
+          </div>
         </div>
         <div class="flex justify-end">
-          <Button v-if="hasPerm('can_edit_products_prices_presets')" size="sm" variant="solid" @click="saveTemplate(tpl)">
+          <button v-if="hasPerm('can_edit_products_prices_presets')" type="button" class="mp-btn-primary py-2 text-xs" @click="saveTemplate(tpl)">
             Spara mall
-          </Button>
-        </div>
-      </div>
-    </div>
-
-    <!-- Modal: Single Product Editor -->
-    <div v-if="showProductModal" class="fixed inset-0 bg-black/40 z-50 flex items-center justify-center p-4">
-      <div class="bg-white rounded-2xl max-w-md w-full p-6 space-y-3 text-sm">
-        <h2 class="text-lg font-bold">Produktredigerare</h2>
-        <input v-model="productForm.item_code" placeholder="Artikelkod *" class="w-full rounded-lg border border-[#e5e6df] px-3 py-1.5" />
-        <input v-model="productForm.item_name" placeholder="Produktnamn *" class="w-full rounded-lg border border-[#e5e6df] px-3 py-1.5" />
-        <div class="grid grid-cols-2 gap-2">
-          <select v-model="productForm.custom_type" class="rounded-lg border border-[#e5e6df] px-3 py-1.5">
-            <option value="Pocket">Pocket</option>
-            <option value="Mini">Mini</option>
-          </select>
-          <select v-model="productForm.custom_range" class="rounded-lg border border-[#e5e6df] px-3 py-1.5">
-            <option value="Standard">Standard</option>
-            <option value="Niche">Niche</option>
-          </select>
-        </div>
-        <input v-model="productForm.barcode" placeholder="Unik streckkod (EAN)" class="w-full rounded-lg border border-[#e5e6df] px-3 py-1.5" />
-        <div class="grid grid-cols-2 gap-2">
-          <label class="text-xs">
-            Pris SEK (oberoende)
-            <input v-model.number="productForm.price_sek" type="number" class="mt-1 w-full rounded-lg border border-[#e5e6df] px-3 py-1.5 text-sm" />
-          </label>
-          <label class="text-xs">
-            Pris DKK (oberoende)
-            <input v-model.number="productForm.price_dkk" type="number" class="mt-1 w-full rounded-lg border border-[#e5e6df] px-3 py-1.5 text-sm" />
-          </label>
-        </div>
-        <div class="flex justify-end gap-2 pt-2">
-          <Button variant="subtle" @click="showProductModal = false">Avbryt</Button>
-          <button type="button" class="px-4 py-2 rounded-lg bg-[#1c1e1a] text-white text-sm font-medium" @click="submitProduct">
-            Spara produkt
           </button>
         </div>
       </div>
     </div>
 
-    <!-- Modal: Barcode Lookup Tester -->
-    <div v-if="showScannerModal" class="fixed inset-0 bg-black/40 z-50 flex items-center justify-center p-4">
-      <div class="bg-white rounded-2xl max-w-md w-full p-6 space-y-3 text-sm">
-        <div class="flex items-center justify-between">
-          <h2 class="text-lg font-bold">Handskanner / streckkodssökning</h2>
-          <button type="button" class="text-xs text-[#6b6e65]" @click="showScannerModal = false">Stäng</button>
+    <div class="mp-footer-strip">
+      <span>MiniPerfumes.se · Produkter &amp; priser</span>
+      <span>SEK och DKK anges separat · Ingen valutaväxling</span>
+    </div>
+
+    <!-- Modal: Single Product Editor -->
+    <div v-if="showProductModal" class="fixed inset-0 bg-black/40 z-50 flex items-center justify-center p-4">
+      <div class="bg-white rounded-2xl max-w-md w-full p-6 space-y-4">
+        <h2 class="text-lg font-bold">Produktredigerare</h2>
+        <input v-model="productForm.item_code" placeholder="Artikelkod *" class="mp-input" />
+        <input v-model="productForm.item_name" placeholder="Produktnamn *" class="mp-input" />
+        <div class="grid grid-cols-2 gap-3">
+          <select v-model="productForm.custom_type" class="mp-input">
+            <option value="Pocket">Pocket</option>
+            <option value="Mini">Mini</option>
+          </select>
+          <select v-model="productForm.custom_range" class="mp-input">
+            <option value="Standard">Standard</option>
+            <option value="Niche">Niche</option>
+          </select>
         </div>
-        <div class="flex gap-2">
-          <input v-model="scanCode" placeholder="Skanna eller skriv kod (t.ex. MP-STAND-000001)" class="flex-1 rounded-lg border border-[#e5e6df] px-3 py-1.5" @keyup.enter="runBarcodeLookup" />
-          <Button variant="solid" @click="runBarcodeLookup">Sök</Button>
+        <input v-model="productForm.barcode" placeholder="Unik streckkod (EAN)" class="mp-input" />
+        <div class="grid grid-cols-2 gap-3">
+          <div>
+            <label class="mp-label">Pris SEK (oberoende)</label>
+            <input v-model.number="productForm.price_sek" type="number" class="mp-input" />
+          </div>
+          <div>
+            <label class="mp-label">Pris DKK (oberoende)</label>
+            <input v-model.number="productForm.price_dkk" type="number" class="mp-input" />
+          </div>
         </div>
-        <pre v-if="scanResult" class="bg-[#f8f8f5] border border-[#e5e6df] rounded-lg p-3 text-xs overflow-auto max-h-60">{{ JSON.stringify(scanResult, null, 2) }}</pre>
+        <div class="flex justify-end gap-2 pt-2">
+          <button type="button" class="mp-btn-secondary" @click="showProductModal = false">Avbryt</button>
+          <button type="button" class="mp-btn-primary" @click="submitProduct">Spara produkt</button>
+        </div>
       </div>
     </div>
 
-    <!-- Modal: Preset Permanent Barcode History -->
-    <div v-if="historyPreset" class="fixed inset-0 bg-black/40 z-50 flex items-center justify-center p-4">
-      <div class="bg-white rounded-2xl max-w-lg w-full p-6 space-y-3 text-sm">
+    <!-- Modal: Barcode Tester -->
+    <div v-if="showScannerModal" class="fixed inset-0 bg-black/40 z-50 flex items-center justify-center p-4">
+      <div class="bg-white rounded-2xl max-w-md w-full p-6 space-y-4">
         <div class="flex items-center justify-between">
-          <h2 class="text-lg font-bold">Permanenta versioner — {{ historyPreset.preset_name }}</h2>
-          <button type="button" class="text-xs text-[#6b6e65]" @click="historyPreset = null">Stäng</button>
+          <h2 class="text-lg font-bold">Handskanner / streckkodssökning</h2>
+          <button type="button" class="mp-btn-sm" @click="showScannerModal = false">Stäng</button>
         </div>
-        <div v-if="!presetHistory.length" class="text-xs text-[#6b6e65]">Inga versioner skapade ännu.</div>
-        <ul v-else class="divide-y divide-[#efefe9]">
-          <li v-for="v in presetHistory" :key="v.name" class="py-2 flex items-center justify-between text-xs">
+        <div class="flex gap-2">
+          <input v-model="scanCode" placeholder="Skanna eller skriv kod (t.ex. MP-STAND-000001)" class="mp-input flex-1" @keyup.enter="runBarcodeLookup" />
+          <button type="button" class="mp-btn-primary" @click="runBarcodeLookup">Sök</button>
+        </div>
+        <pre v-if="scanResult" class="bg-[#fafaf8] border border-[#e8e8e2] rounded-xl p-3 text-xs overflow-auto max-h-60">{{ JSON.stringify(scanResult, null, 2) }}</pre>
+      </div>
+    </div>
+
+    <!-- Modal: Preset History -->
+    <div v-if="historyPreset" class="fixed inset-0 bg-black/40 z-50 flex items-center justify-center p-4">
+      <div class="bg-white rounded-2xl max-w-lg w-full p-6 space-y-4">
+        <div class="flex items-center justify-between border-b border-[#efefe9] pb-3">
+          <h2 class="text-lg font-bold">Permanenta versioner — {{ historyPreset.preset_name }}</h2>
+          <button type="button" class="mp-btn-sm" @click="historyPreset = null">Stäng</button>
+        </div>
+        <div v-if="!presetHistory.length" class="text-xs text-[#7c7f74]">Inga versioner skapade ännu.</div>
+        <ul v-else class="divide-y divide-[#f2f2ec]">
+          <li v-for="v in presetHistory" :key="v.name" class="py-3 flex items-center justify-between text-[13px]">
             <div>
-              <div class="font-mono font-semibold">{{ v.config_barcode }} (v{{ v.version_number }})</div>
-              <div class="text-[#6b6e65]">{{ v.container_template }} · SEK {{ v.price_sek }} / DKK {{ v.price_dkk }}</div>
+              <div class="font-mono font-semibold text-[#111827]">{{ v.config_barcode }} (v{{ v.version_number }})</div>
+              <div class="text-[12px] text-[#7c7f74]">{{ v.container_template }} · SEK {{ v.price_sek }} / DKK {{ v.price_dkk }}</div>
             </div>
-            <Badge :theme="v.is_current ? 'green' : 'gray'" variant="subtle">
+            <StatusPill :tone="v.is_current ? 'sage' : 'neutral'">
               {{ v.is_current ? "Aktiv" : "Historisk (bevarad)" }}
-            </Badge>
+            </StatusPill>
           </li>
         </ul>
       </div>

@@ -1,6 +1,7 @@
 <script setup>
 import { computed, onMounted, reactive, ref } from "vue";
-import { Badge } from "frappe-ui";
+import PageHeader from "../components/PageHeader.vue";
+import StatusPill from "../components/StatusPill.vue";
 import { callCrmApi } from "../lib/api";
 import { crmState, refreshCrmContext } from "../lib/context";
 
@@ -40,7 +41,7 @@ async function save() {
     await callCrmApi("miniperfumes_crm.api.bootstrap.save_settings", { ...form });
     await refreshCrmContext();
     syncFromContext();
-    notice.value = "Inställningar sparade.";
+    notice.value = "Inställningar sparade ✓";
   } catch (err) {
     errorMsg.value = err?.message || "Kunde inte spara inställningar.";
   } finally {
@@ -52,65 +53,66 @@ onMounted(syncFromContext);
 </script>
 
 <template>
-  <div class="space-y-4 max-w-3xl">
-    <div>
-      <div class="text-xs font-semibold uppercase tracking-wider text-[#6b6e65]">Administration</div>
-      <h1 class="text-2xl font-bold tracking-tight">Inställningar.</h1>
-    </div>
+  <div class="space-y-6 max-w-4xl">
+    <PageHeader
+      eyebrow="Administration"
+      title="Inställningar"
+      subtitle="Standardlager, godkända testperioder, betalningsvillkor och interna e-postmottagare."
+    />
 
-    <div v-if="notice" class="bg-[#f3f6df] border border-[#dce4a8] text-xs px-3 py-2 rounded-lg">{{ notice }}</div>
-    <div v-if="errorMsg" class="bg-red-50 border border-red-200 text-red-700 text-xs px-3 py-2 rounded-lg">{{ errorMsg }}</div>
+    <div v-if="notice" class="bg-[#f2f6dc] border border-[#dce4a8] text-[#3f4a14] text-[13px] px-4 py-3 rounded-xl">{{ notice }}</div>
+    <div v-if="errorMsg" class="bg-red-50 border border-red-200 text-red-700 text-[13px] px-4 py-3 rounded-xl">{{ errorMsg }}</div>
 
-    <div class="bg-white border border-[#e5e6df] rounded-xl p-5 space-y-4 text-sm">
-      <div class="flex items-center justify-between pb-3 border-b border-[#efefe9]">
+    <div class="mp-card p-6 space-y-6">
+      <div class="flex flex-wrap items-center justify-between gap-3 pb-5 border-b border-[#f0f0eb]">
         <div>
-          <div class="font-semibold">E-postskydd (Kill-Switch)</div>
-          <div class="text-xs text-[#6b6e65]">Kräver både site_config och inställning innan V2-utskick kan gå iväg.</div>
+          <div class="font-semibold text-[15px] text-[#111827]">E-postskydd (Kill-Switch)</div>
+          <div class="text-[12.5px] text-[#7c7f74] mt-0.5">Kräver både site_config och inställning innan V2-utskick kan gå iväg.</div>
         </div>
-        <Badge :theme="crmState.context?.settings?.outbound_email_enabled ? 'orange' : 'green'" variant="subtle">
-          {{ crmState.context?.settings?.outbound_email_enabled ? "Utskick aktiverat" : "Avstängt (säkert)" }}
-        </Badge>
+        <StatusPill :tone="crmState.context?.settings?.outbound_email_enabled ? 'amber' : 'sage'">
+          {{ crmState.context?.settings?.outbound_email_enabled ? "Utskick aktiverat" : "Avstängt (säkert läge)" }}
+        </StatusPill>
       </div>
 
       <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
-        <label class="block">
-          <span class="text-xs text-[#6b6e65]">Standardlager för nya formulär</span>
-          <select v-model="form.default_warehouse" class="mt-1 w-full rounded-lg border border-[#e5e6df] px-3 py-1.5">
+        <div>
+          <label class="mp-label">Standardlager för nya formulär</label>
+          <select v-model="form.default_warehouse" class="mp-input">
             <option v-for="loc in locations" :key="loc.name" :value="loc.name">{{ loc.name }}</option>
           </select>
-        </label>
-        <label class="block">
-          <span class="text-xs text-[#6b6e65]">Tillåtna testperioder (dagar, godkänt: 30,60)</span>
-          <input v-model="form.allowed_trial_days" class="mt-1 w-full rounded-lg border border-[#e5e6df] px-3 py-1.5" />
-        </label>
-        <label class="block">
-          <span class="text-xs text-[#6b6e65]">Betalningsvillkor försäljningsorder (dagar netto)</span>
-          <input v-model.number="form.default_sales_payment_days" type="number" min="1" class="mt-1 w-full rounded-lg border border-[#e5e6df] px-3 py-1.5" />
-        </label>
-        <label class="block">
-          <span class="text-xs text-[#6b6e65]">Betalningsvillkor testavstämning (dagar netto)</span>
-          <input v-model.number="form.default_settlement_payment_days" type="number" min="1" class="mt-1 w-full rounded-lg border border-[#e5e6df] px-3 py-1.5" />
-        </label>
-        <label class="block">
-          <span class="text-xs text-[#6b6e65]">Admin e-post (fakturaunderlag)</span>
-          <input v-model="form.admin_email" type="email" class="mt-1 w-full rounded-lg border border-[#e5e6df] px-3 py-1.5" />
-        </label>
-        <label class="block">
-          <span class="text-xs text-[#6b6e65]">Leveransansvarig e-post</span>
-          <input v-model="form.delivery_manager_email" type="email" class="mt-1 w-full rounded-lg border border-[#e5e6df] px-3 py-1.5" />
-        </label>
+        </div>
+        <div>
+          <label class="mp-label">Tillåtna testperioder (dagar, godkänt: 30,60)</label>
+          <input v-model="form.allowed_trial_days" class="mp-input" />
+        </div>
+        <div>
+          <label class="mp-label">Betalningsvillkor försäljningsorder (dagar netto)</label>
+          <input v-model.number="form.default_sales_payment_days" type="number" min="1" class="mp-input" />
+        </div>
+        <div>
+          <label class="mp-label">Betalningsvillkor testavstämning (dagar netto)</label>
+          <input v-model.number="form.default_settlement_payment_days" type="number" min="1" class="mp-input" />
+        </div>
+        <div>
+          <label class="mp-label">Admin e-post (fakturaunderlag)</label>
+          <input v-model="form.admin_email" type="email" class="mp-input" />
+        </div>
+        <div>
+          <label class="mp-label">Leveransansvarig e-post</label>
+          <input v-model="form.delivery_manager_email" type="email" class="mp-input" />
+        </div>
       </div>
 
       <div class="flex justify-end pt-2">
-        <button
-          type="button"
-          :disabled="saving"
-          class="px-4 py-2 rounded-lg bg-[#1c1e1a] text-white text-sm font-medium disabled:opacity-40"
-          @click="save"
-        >
+        <button type="button" :disabled="saving" class="mp-btn-primary" @click="save">
           {{ saving ? "Sparar…" : "Spara inställningar" }}
         </button>
       </div>
+    </div>
+
+    <div class="mp-footer-strip">
+      <span>MiniPerfumes.se · Inställningar</span>
+      <span>Ändringar gäller framtida formulär</span>
     </div>
   </div>
 </template>

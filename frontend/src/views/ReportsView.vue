@@ -1,6 +1,7 @@
 <script setup>
 import { onMounted, reactive, ref } from "vue";
-import { Badge, Button } from "frappe-ui";
+import PageHeader from "../components/PageHeader.vue";
+import StatusPill from "../components/StatusPill.vue";
 import { callCrmApi } from "../lib/api";
 import { hasPerm } from "../lib/context";
 
@@ -155,99 +156,97 @@ onMounted(() => {
 </script>
 
 <template>
-  <div class="space-y-4">
-    <div class="flex flex-wrap items-end justify-between gap-3">
-      <div>
-        <div class="text-xs font-semibold uppercase tracking-wider text-[#8a8d82]">Uppföljning</div>
-        <h1 class="text-2xl font-bold tracking-tight">Rapporter.</h1>
-      </div>
-      <div class="flex flex-wrap gap-2">
-        <Button variant="subtle" @click="showColPicker = !showColPicker">Kolumner ({{ selectedColumns.length }})</Button>
-        <button
-          v-if="hasPerm('can_export_excel')"
-          type="button"
-          class="px-4 py-2 rounded-xl bg-[#1c1e1a] text-white text-sm font-medium hover:bg-[#31342d]"
-          @click="downloadExcel"
-        >
+  <div class="space-y-6">
+    <PageHeader
+      eyebrow="Uppföljning & nyckeltal"
+      title="Rapporter"
+      subtitle="Bekräftad försäljning och avstämningar · SEK och DKK redovisas alltid separat."
+    >
+      <template #actions>
+        <button type="button" class="mp-btn-secondary" @click="showColPicker = !showColPicker">
+          Välj kolumner ({{ selectedColumns.length }})
+        </button>
+        <button v-if="hasPerm('can_export_excel')" type="button" class="mp-btn-primary" @click="downloadExcel">
           Exportera Excel (.xlsx)
         </button>
+      </template>
+    </PageHeader>
+
+    <div v-if="notice" class="bg-[#f2f6dc] border border-[#dce4a8] text-[#3f4a14] text-[13px] px-4 py-3 rounded-xl">{{ notice }}</div>
+    <div v-if="errorMsg" class="bg-red-50 border border-red-200 text-red-700 text-[13px] px-4 py-3 rounded-xl">{{ errorMsg }}</div>
+
+    <!-- Separate SEK & DKK Sales Totals -->
+    <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+      <div class="mp-card p-6">
+        <div class="text-[12.5px] text-[#7c7f74]">Bekräftad försäljning · Sverige (SEK)</div>
+        <div class="text-[30px] font-bold text-[#111827] mt-2 leading-none tabular-nums">
+          {{ report.sales_totals_by_currency.SEK }} SEK
+        </div>
+        <div class="text-[12px] text-[#8b8e83] mt-2">
+          {{ report.sales_counts_by_currency.SEK }} order/avstämningar · senaste revision · exkl. tester &amp; byten
+        </div>
+      </div>
+      <div class="mp-card p-6">
+        <div class="text-[12.5px] text-[#7c7f74]">Bekräftad försäljning · Danmark (DKK)</div>
+        <div class="text-[30px] font-bold text-[#111827] mt-2 leading-none tabular-nums">
+          {{ report.sales_totals_by_currency.DKK }} DKK
+        </div>
+        <div class="text-[12px] text-[#8b8e83] mt-2">
+          {{ report.sales_counts_by_currency.DKK }} order/avstämningar · senaste revision · exkl. tester &amp; byten
+        </div>
       </div>
     </div>
 
-    <div v-if="notice" class="bg-[#f3f6df] border border-[#dce4a8] text-xs px-3.5 py-2.5 rounded-xl">{{ notice }}</div>
-    <div v-if="errorMsg" class="bg-red-50 border border-red-200 text-red-700 text-xs px-3.5 py-2.5 rounded-xl">{{ errorMsg }}</div>
-
-    <!-- Separate SEK & DKK Sales Totals (Rev. 21: NEVER sum SEK and DKK together!) -->
-    <div class="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
-      <div class="bg-white border border-[#e7e8e0] rounded-2xl p-4">
-        <div class="text-xs text-[#8a8d82]">Bekräftad försäljning · Sverige (SEK)</div>
-        <div class="text-2xl font-bold mt-1">{{ report.sales_totals_by_currency.SEK }} SEK</div>
-        <div class="text-[11px] text-[#6b6e65] mt-0.5">{{ report.sales_counts_by_currency.SEK }} order/avstämningar (senaste revision, exkl. tester &amp; byten)</div>
-      </div>
-      <div class="bg-white border border-[#e7e8e0] rounded-2xl p-4">
-        <div class="text-xs text-[#8a8d82]">Bekräftad försäljning · Danmark (DKK)</div>
-        <div class="text-2xl font-bold mt-1">{{ report.sales_totals_by_currency.DKK }} DKK</div>
-        <div class="text-[11px] text-[#6b6e65] mt-0.5">{{ report.sales_counts_by_currency.DKK }} order/avstämningar (senaste revision, exkl. tester &amp; byten)</div>
-      </div>
+    <!-- Soft Lime Pill Tabs -->
+    <div class="flex flex-wrap gap-2">
+      <button
+        v-for="t in TABS"
+        :key="t.id"
+        type="button"
+        @click="reportTab = t.id; loadReport()"
+        :class="['mp-tab-pill', reportTab === t.id ? 'mp-tab-pill-active' : 'mp-tab-pill-idle']"
+      >
+        {{ t.label }}
+      </button>
     </div>
 
-    <!-- Tabs + Filters + Saved Views -->
-    <div class="bg-white border border-[#e7e8e0] rounded-2xl p-4 space-y-3">
-      <div class="flex flex-wrap gap-2">
-        <button
-          v-for="t in TABS"
-          :key="t.id"
-          type="button"
-          @click="reportTab = t.id; loadReport()"
-          :class="['px-3 py-1.5 rounded-lg text-xs font-medium', reportTab === t.id ? 'bg-[#1c1e1a] text-white' : 'bg-[#f5f5f2] text-[#4a4d45]']"
-        >
-          {{ t.label }}
-        </button>
-      </div>
-
-      <div class="grid grid-cols-1 sm:grid-cols-5 gap-2 text-xs">
-        <input v-model="filters.search" placeholder="Sök referens eller butik…" class="sm:col-span-2 rounded-lg border border-[#e5e6df] px-3 py-1.5 text-sm" @input="loadReport" />
-        <input v-model="filters.date_from" type="date" class="rounded-lg border border-[#e5e6df] px-2.5 py-1.5 text-sm" @change="loadReport" />
-        <input v-model="filters.date_to" type="date" class="rounded-lg border border-[#e5e6df] px-2.5 py-1.5 text-sm" @change="loadReport" />
-        <select v-model="filters.country" class="rounded-lg border border-[#e5e6df] px-2.5 py-1.5 text-sm" @change="loadReport">
+    <!-- Filters, Saved Views & Column Picker Card -->
+    <div class="mp-card p-5 space-y-4">
+      <div class="grid grid-cols-1 sm:grid-cols-5 gap-3">
+        <input v-model="filters.search" placeholder="Sök referens eller butik…" class="sm:col-span-2 mp-input" @input="loadReport" />
+        <input v-model="filters.date_from" type="date" class="mp-input" @change="loadReport" />
+        <input v-model="filters.date_to" type="date" class="mp-input" @change="loadReport" />
+        <select v-model="filters.country" class="mp-input" @change="loadReport">
           <option value="">Alla länder</option>
           <option value="Sweden">Sverige</option>
           <option value="Denmark">Danmark</option>
         </select>
       </div>
 
-      <!-- Saved Views Bar -->
-      <div class="flex flex-wrap items-center justify-between gap-2 pt-2 border-t border-[#f1f1eb] text-xs">
-        <div class="flex flex-wrap items-center gap-1.5">
-          <span class="text-[#8a8d82]">Mina sparade vyer:</span>
-          <button
-            v-for="v in savedViews"
-            :key="v.name"
-            type="button"
-            class="px-2.5 py-1 rounded-lg border border-[#e5e6df] hover:border-[#b5c935]"
-            @click="applySavedView(v)"
-          >
+      <div class="flex flex-wrap items-center justify-between gap-3 pt-3 border-t border-[#f0f0eb] text-[12.5px]">
+        <div class="flex flex-wrap items-center gap-2">
+          <span class="text-[#8b8e83]">Mina sparade vyer:</span>
+          <button v-for="v in savedViews" :key="v.name" type="button" class="mp-btn-sm" @click="applySavedView(v)">
             {{ v.view_name }}
           </button>
           <span v-if="!savedViews.length" class="text-[#9b9e93]">Inga ännu</span>
         </div>
-        <div class="flex items-center gap-1.5">
-          <input v-model="saveViewName" placeholder="Namn på ny vy…" class="rounded-lg border border-[#e5e6df] px-2.5 py-1 text-xs" />
-          <Button size="sm" variant="subtle" @click="saveCurrentView">Spara vy</Button>
+        <div class="flex items-center gap-2">
+          <input v-model="saveViewName" placeholder="Namn på ny vy…" class="mp-input h-9 text-xs w-44" />
+          <button type="button" class="mp-btn-sm h-9" @click="saveCurrentView">Spara vy</button>
         </div>
       </div>
 
-      <!-- Column Picker & Order Editor -->
-      <div v-if="showColPicker" class="p-3 rounded-xl bg-[#f8f8f5] border border-[#ecece6] space-y-2 text-xs">
-        <div class="font-semibold">Välj och ordna kolumner (gäller även Excel-export):</div>
+      <div v-if="showColPicker" class="p-4 rounded-xl bg-[#fafaf8] border border-[#ecece6] space-y-3 text-[12.5px]">
+        <div class="font-semibold text-[#111827]">Välj och ordna kolumner (gäller även Excel-export):</div>
         <div class="flex flex-wrap gap-2">
-          <label v-for="c in report.available_columns" :key="c.key" class="inline-flex items-center gap-1 px-2 py-1 rounded bg-white border border-[#e5e6df]">
+          <label v-for="c in report.available_columns" :key="c.key" class="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg bg-white border border-[#e5e6df] cursor-pointer">
             <input type="checkbox" :checked="selectedColumns.includes(c.key)" @change="toggleColumn(c.key)" />
             <span>{{ c.label }}</span>
           </label>
         </div>
-        <div class="flex flex-wrap gap-1.5 pt-1">
-          <div v-for="(key, idx) in selectedColumns" :key="key" class="inline-flex items-center gap-1 px-2 py-1 rounded-lg bg-[#f3f6df] border border-[#dce4a8]">
+        <div class="flex flex-wrap gap-2 pt-1">
+          <div v-for="(key, idx) in selectedColumns" :key="key" class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-[#eff4cf] text-[#3f4a14] font-medium">
             <span>{{ idx + 1 }}. {{ colLabel(key) }}</span>
             <button type="button" @click="moveColumn(idx, -1)">←</button>
             <button type="button" @click="moveColumn(idx, 1)">→</button>
@@ -257,26 +256,33 @@ onMounted(() => {
     </div>
 
     <!-- Report Table -->
-    <div class="bg-white border border-[#e7e8e0] rounded-2xl p-4 overflow-x-auto">
-      <div v-if="loading" class="text-sm text-[#6b6e65] py-4">Laddar rader…</div>
-      <div v-else-if="!report.rows.length" class="text-sm text-[#6b6e65] py-4">Inga dokument matchar filtret.</div>
-      <table v-else class="w-full text-xs text-left border-collapse">
-        <thead>
-          <tr class="border-b border-[#eeeee8] text-[#8a8d82]">
-            <th v-for="col in selectedColumns" :key="col" class="py-2.5 pr-3 font-medium whitespace-nowrap">
-              {{ colLabel(col) }}
-            </th>
-          </tr>
-        </thead>
-        <tbody class="divide-y divide-[#f1f1eb]">
-          <tr v-for="row in report.rows" :key="row.source_name">
-            <td v-for="col in selectedColumns" :key="col" class="py-2.5 pr-3 whitespace-nowrap">
-              <Badge v-if="col === 'payment_status' || col === 'delivery_status'" theme="gray" variant="subtle">{{ row[col] }}</Badge>
-              <span v-else>{{ row[col] }}</span>
-            </td>
-          </tr>
-        </tbody>
-      </table>
+    <div class="mp-card overflow-hidden">
+      <div v-if="loading" class="p-6 text-sm text-[#7c7f74]">Laddar rader…</div>
+      <div v-else-if="!report.rows.length" class="p-6 text-sm text-[#7c7f74]">Inga dokument matchar filtret.</div>
+      <div v-else class="overflow-x-auto">
+        <table class="w-full text-[13px] text-left border-collapse">
+          <thead>
+            <tr class="border-b border-[#efefe9] bg-[#fafaf8] text-[11.5px] text-[#8b8e83]">
+              <th v-for="col in selectedColumns" :key="col" class="py-3 px-4 font-medium whitespace-nowrap">
+                {{ colLabel(col) }}
+              </th>
+            </tr>
+          </thead>
+          <tbody class="divide-y divide-[#f2f2ec]">
+            <tr v-for="row in report.rows" :key="row.source_name" class="hover:bg-[#fafaf8]">
+              <td v-for="col in selectedColumns" :key="col" class="py-3.5 px-4 whitespace-nowrap tabular-nums">
+                <StatusPill v-if="col === 'payment_status' || col === 'delivery_status'" tone="neutral">{{ row[col] }}</StatusPill>
+                <span v-else :class="col === 'source_name' ? 'font-semibold text-[#111827]' : ''">{{ row[col] }}</span>
+              </td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+
+    <div class="mp-footer-strip">
+      <span>MiniPerfumes.se · Rapporter</span>
+      <span>Order-, leverans- och betalningsstatus redovisas var för sig · Excel-export matchar aktiv vy</span>
     </div>
   </div>
 </template>

@@ -1,6 +1,7 @@
 <script setup>
 import { computed, onMounted, reactive, ref } from "vue";
-import { Badge, Button } from "frappe-ui";
+import PageHeader from "../components/PageHeader.vue";
+import StatusPill from "../components/StatusPill.vue";
 import { callCrmApi, makeIdempotencyKey } from "../lib/api";
 import { crmState } from "../lib/context";
 
@@ -126,93 +127,88 @@ onMounted(loadUsers);
 </script>
 
 <template>
-  <div class="space-y-4">
-    <div>
-      <div class="text-xs font-semibold uppercase tracking-wider text-[#6b6e65]">Administration</div>
-      <h1 class="text-2xl font-bold tracking-tight">Användare &amp; behörigheter.</h1>
-    </div>
+  <div class="space-y-6">
+    <PageHeader
+      eyebrow="Administration"
+      title="Användare & behörigheter"
+      subtitle="13 granulära serverkontrollerade rättigheter och tilldelad säljbil per användare."
+    />
 
-    <div v-if="notice" class="bg-[#f3f6df] border border-[#dce4a8] text-xs px-3 py-2 rounded-lg">{{ notice }}</div>
-    <div v-if="errorMsg" class="bg-red-50 border border-red-200 text-red-700 text-xs px-3 py-2 rounded-lg">{{ errorMsg }}</div>
+    <div v-if="notice" class="bg-[#f2f6dc] border border-[#dce4a8] text-[#3f4a14] text-[13px] px-4 py-3 rounded-xl">{{ notice }}</div>
+    <div v-if="errorMsg" class="bg-red-50 border border-red-200 text-red-700 text-[13px] px-4 py-3 rounded-xl">{{ errorMsg }}</div>
 
-    <div class="grid grid-cols-1 lg:grid-cols-12 gap-4 items-start">
-      <!-- User List -->
-      <div class="lg:col-span-4 bg-white border border-[#e5e6df] rounded-xl p-4 divide-y divide-[#efefe9]">
+    <div class="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
+      <div class="lg:col-span-4 mp-card p-4 divide-y divide-[#f2f2ec]">
         <button
           v-for="u in systemUsers"
           :key="u.name"
           type="button"
           @click="selectUser(u.name)"
           :class="[
-            'w-full text-left py-2.5 px-2.5 rounded-lg my-0.5 transition-colors',
-            selectedUser === u.name ? 'bg-[#f3f6df]' : 'hover:bg-[#f8f8f5]',
+            'w-full text-left py-3 px-3 rounded-xl my-1 transition-colors',
+            selectedUser === u.name ? 'bg-[#f1f6d6]' : 'hover:bg-[#f7f7f4]',
           ]"
         >
-          <div class="font-medium text-sm">{{ u.full_name || u.name }}</div>
-          <div class="text-xs text-[#6b6e65]">{{ u.email || u.name }}</div>
+          <div class="font-semibold text-[14px] text-[#111827]">{{ u.full_name || u.name }}</div>
+          <div class="text-[12px] text-[#7c7f74]">{{ u.email || u.name }}</div>
         </button>
       </div>
 
-      <!-- 13 Checkboxes Editor -->
-      <div class="lg:col-span-8 bg-white border border-[#e5e6df] rounded-xl p-5 space-y-4">
-        <div class="flex flex-wrap items-center justify-between gap-2">
+      <div class="lg:col-span-8 mp-card p-6 space-y-5">
+        <div class="flex flex-wrap items-center justify-between gap-2 pb-4 border-b border-[#f0f0eb]">
           <div>
-            <h2 class="font-semibold text-base">{{ selectedUser || "Välj användare" }}</h2>
-            <p class="text-xs text-[#6b6e65]">Alla 13 kryssrutor upprätthålls på servern, för privata filer och vid offline-synk.</p>
+            <h2 class="font-semibold text-[16px] text-[#111827]">{{ selectedUser || "Välj användare" }}</h2>
+            <p class="text-[12.5px] text-[#7c7f74]">Alla 13 kryssrutor upprätthålls på servern, för privata filer och vid offline-synk.</p>
           </div>
-          <Badge :theme="form.is_active ? 'green' : 'gray'" variant="subtle">
+          <StatusPill :tone="form.is_active ? 'sage' : 'neutral'">
             {{ form.is_active ? "Aktiv i CRM" : "Inaktiverad" }}
-          </Badge>
+          </StatusPill>
         </div>
 
-        <div class="grid grid-cols-1 sm:grid-cols-3 gap-3 text-sm">
-          <label class="block">
-            <span class="text-xs text-[#6b6e65]">Rollmall</span>
-            <select
-              :value="form.role_template"
-              class="mt-1 w-full rounded-lg border border-[#e5e6df] px-3 py-1.5"
-              @change="applyTemplate($event.target.value)"
-            >
+        <div class="grid grid-cols-1 sm:grid-cols-3 gap-4">
+          <div>
+            <label class="mp-label">Rollmall</label>
+            <select :value="form.role_template" class="mp-input" @change="applyTemplate($event.target.value)">
               <option value="Administrator">Administratör</option>
               <option value="Salesperson">Säljare</option>
               <option value="Warehouse">Lager</option>
             </select>
-          </label>
-          <label class="block">
-            <span class="text-xs text-[#6b6e65]">Tilldelad bil (Din bil)</span>
-            <select v-model="form.assigned_van" class="mt-1 w-full rounded-lg border border-[#e5e6df] px-3 py-1.5">
+          </div>
+          <div>
+            <label class="mp-label">Tilldelad bil (Din bil)</label>
+            <select v-model="form.assigned_van" class="mp-input">
               <option value="">Ingen tilldelad</option>
               <option v-for="loc in locations" :key="loc.name" :value="loc.name">{{ loc.name }}</option>
             </select>
-          </label>
-          <label class="flex items-end pb-2 gap-2 text-xs font-medium cursor-pointer">
-            <input v-model="form.is_active" type="checkbox" />
+          </div>
+          <label class="flex items-end pb-3 gap-2.5 text-[13.5px] font-medium cursor-pointer">
+            <input v-model="form.is_active" type="checkbox" class="w-4 h-4 rounded accent-[#111827]" />
             <span>Aktiv CRM-åtkomst</span>
           </label>
         </div>
 
-        <div class="grid grid-cols-1 sm:grid-cols-2 gap-2 pt-2 border-t border-[#efefe9]">
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5 pt-2 border-t border-[#f0f0eb]">
           <label
             v-for="p in PERM_LABELS"
             :key="p.key"
-            class="flex items-center gap-2.5 p-2.5 rounded-lg border border-[#efefe9] hover:bg-[#f8f8f5] cursor-pointer text-sm"
+            class="flex items-center gap-3 p-3 rounded-xl border border-[#ecece6] hover:bg-[#fafaf8] cursor-pointer text-[13.5px]"
           >
-            <input v-model="form.permissions[p.key]" type="checkbox" />
+            <input v-model="form.permissions[p.key]" type="checkbox" class="w-4 h-4 rounded accent-[#111827]" />
             <span>{{ p.label }}</span>
           </label>
         </div>
 
         <div class="flex justify-end pt-2">
-          <button
-            type="button"
-            :disabled="saving || !selectedUser"
-            class="px-4 py-2 rounded-lg bg-[#1c1e1a] text-white text-sm font-medium disabled:opacity-40"
-            @click="savePermissions"
-          >
+          <button type="button" :disabled="saving || !selectedUser" class="mp-btn-primary" @click="savePermissions">
             {{ saving ? "Sparar…" : "Uppdatera behörigheter" }}
           </button>
         </div>
       </div>
+    </div>
+
+    <div class="mp-footer-strip">
+      <span>MiniPerfumes.se · Användare</span>
+      <span>Ändringshistorik loggas automatiskt per användare</span>
     </div>
   </div>
 </template>

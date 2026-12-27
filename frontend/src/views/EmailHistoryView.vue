@@ -1,6 +1,7 @@
 <script setup>
 import { onMounted, ref } from "vue";
-import { Badge, Button } from "frappe-ui";
+import PageHeader from "../components/PageHeader.vue";
+import StatusPill from "../components/StatusPill.vue";
 import { callCrmApi } from "../lib/api";
 
 const logs = ref([]);
@@ -34,40 +35,51 @@ onMounted(loadLogs);
 </script>
 
 <template>
-  <div class="space-y-4">
-    <div class="flex items-end justify-between gap-3">
-      <div>
-        <div class="text-xs font-semibold uppercase tracking-wider text-[#8a8d82]">E-postkö &amp; logg</div>
-        <h1 class="text-2xl font-bold tracking-tight">Utskickshistorik.</h1>
-      </div>
-      <Button variant="subtle" @click="loadLogs">Uppdatera</Button>
+  <div class="space-y-6">
+    <PageHeader
+      eyebrow="E-postkö & logg"
+      title="Utskickshistorik"
+      subtitle="Full spårbarhet över mottagare, bilagor och idempotenta omförsök."
+    >
+      <template #actions>
+        <button type="button" class="mp-btn-secondary" @click="loadLogs">Uppdatera</button>
+      </template>
+    </PageHeader>
+
+    <div class="rounded-xl bg-[#f4f6e9] border border-[#e3e8c6] px-4 py-3 text-[13px] text-[#4c5627]">
+      Alla utskick är skyddade av dubbel kill-switch och dedupliceringsnyckel. Ett omförsök skapar aldrig dubbletter av order, fakturaunderlag eller lagerrörelser.
     </div>
 
-    <div v-if="notice" class="bg-[#f3f6df] border border-[#dce4a8] text-xs px-3.5 py-2.5 rounded-xl">{{ notice }}</div>
-    <div v-if="errorMsg" class="bg-red-50 border border-red-200 text-red-700 text-xs px-3.5 py-2.5 rounded-xl">{{ errorMsg }}</div>
+    <div v-if="notice" class="bg-[#f2f6dc] border border-[#dce4a8] text-[#3f4a14] text-[13px] px-4 py-3 rounded-xl">{{ notice }}</div>
+    <div v-if="errorMsg" class="bg-red-50 border border-red-200 text-red-700 text-[13px] px-4 py-3 rounded-xl">{{ errorMsg }}</div>
 
-    <div class="bg-white border border-[#e7e8e0] rounded-2xl p-5">
-      <div v-if="loading" class="text-sm text-[#6b6e65] py-4">Laddar utskick…</div>
-      <div v-else-if="!logs.length" class="text-sm text-[#6b6e65] py-4">
-        Inga utskick loggade ännu. Alla utskick är skyddade av dubbel kill-switch tills ni väljer att aktivera e-post.
+    <div class="mp-card p-6">
+      <div v-if="loading" class="text-sm text-[#7c7f74] py-6">Laddar utskick…</div>
+      <div v-else-if="!logs.length" class="text-sm text-[#7c7f74] py-6">
+        Inga utskick loggade ännu.
       </div>
-      <div v-else class="divide-y divide-[#f1f1eb] text-xs">
-        <div v-for="row in logs" :key="row.name" class="py-3 flex flex-wrap items-center justify-between gap-3">
+      <div v-else class="divide-y divide-[#f2f2ec]">
+        <div v-for="row in logs" :key="row.name" class="py-4 flex flex-wrap items-center justify-between gap-3">
           <div class="min-w-0">
-            <div class="font-semibold text-sm text-[#1c1e1a]">{{ row.subject }}</div>
-            <div class="text-[#6b6e65]">
+            <div class="font-semibold text-[14px] text-[#111827]">{{ row.subject }}</div>
+            <div class="text-[12.5px] text-[#7c7f74] mt-0.5">
               Till: {{ row.to_recipients || "—" }} · Referens: {{ row.source_name }} · Försök: {{ row.retry_count }}
             </div>
           </div>
           <div class="flex items-center gap-2 shrink-0">
-            <Badge v-if="Number(row.has_pdf_attachment)" theme="gray" variant="subtle">PDF</Badge>
-            <Badge :theme="row.status === 'Queued' || row.status === 'Sent' ? 'green' : 'orange'" variant="subtle">
+            <StatusPill v-if="Number(row.has_pdf_attachment)" tone="neutral">PDF</StatusPill>
+            <StatusPill :tone="row.status === 'Queued' || row.status === 'Sent' ? 'sage' : 'amber'">
               {{ row.status }}
-            </Badge>
-            <Button size="sm" variant="subtle" @click="retryLog(row.name)">Försök igen</Button>
+            </StatusPill>
+            <button type="button" class="mp-btn-sm" @click="retryLog(row.name)">Försök igen</button>
           </div>
         </div>
       </div>
+    </div>
+
+    <div class="mp-footer-strip">
+      <span>MiniPerfumes.se · Utskickshistorik</span>
+      <span>Idempotent kölogg · Intern fakturabasis läcker aldrig till kund</span>
     </div>
   </div>
 </template>
