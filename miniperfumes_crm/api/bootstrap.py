@@ -120,6 +120,136 @@ def list_system_users() -> list[dict[str, Any]]:
 
 
 @frappe.whitelist()
+def get_home_dashboard() -> dict[str, Any]:
+    """Live Home dashboard payload matching View 02 (`02 Hem - arbetsdagens översikt`)."""
+    user = getattr(getattr(frappe, "session", None), "user", None) or "Guest"
+    if user == "Guest":
+        frappe.throw("Authentication required.", frappe.PermissionError)
+
+    profile = get_user_permission_profile(user)
+    today = str(getattr(getattr(frappe, "utils", None), "today", lambda: "2026-12-27")())
+
+    # 1. Planned follow-ups & followups today
+    customers = frappe.get_all(
+        "Customer",
+        fields=[
+            "name",
+            "customer_name",
+            "custom_store_name",
+            "custom_city",
+            "territory",
+            "custom_assigned_sales_person",
+            "custom_next_followup_date",
+        ],
+        limit_page_length=500,
+    )
+    visits = frappe.get_all(
+        "Customer Visit",
+        fields=["customer", "visit_date"],
+        order_by="visit_date desc",
+        limit_page_length=500,
+    )
+    last_visit_map: dict[str, str] = {}
+    for v in visits:
+        if v.get("customer") and v["customer"] not in last_visit_map:
+            last_visit_map[v["customer"]] = str(v.get("visit_date") or "")
+
+    with_followup = [c for c in customers if c.get("custom_next_followup_date")]
+    with_followup.sort(key=lambda c: str(c.get("custom_next_followup_date")))
+    followups_today = sum(1 for c in with_followup if str(c.get("custom_next_followup_date")) <= today)
+    planned_followups = [
+        {
+            "name": c["name"],
+            "shop_name": c.get("custom_store_name") or c.get("customer_name") or c["name"],
+            "city": c.get("custom_city") or c.get("territory") or "",
+            "sales_person": c.get("custom_assigned_sales_person") or "",
+            "followup_date": str(c.get("custom_next_followup_date") or ""),
+            "last_visit": last_visit_map.get(c["name"], "—"),
+        }
+        for c in with_followup[:3]
+    ]
+
+    # 2. Active trials (V2 Customer Stand Custody + legacy open Test Orders)
+    v2_stands = frappe.get_all(
+        "Customer Stand Custody",
+        filters={"custody_status": ["in", ["Pending Dispatch", "Dispatched", "On Trial"]]},
+        fields=["source_order"],
+    )
+    open_trial_orders = {s["source_order"] for s in v2_stands if s.get("source_order")}
+    active_trials_count = len(open_trial_orders)
+
+    # 3. Orders to deliver (open dispatches + active reservations)
+    dispatches = frappe.get_all(
+        "CRM Delivery Dispatch",
+        filters={"status": "Dispatched"},
+        fields=["sales_order"],
+    )
+    active_res = frappe.get_all(
+        "CRM Stock Reservation",
+        filters={"status": ["in", ["Active", "Partially Delivered"]]},
+        fields=["sales_order"],
+    )
+    orders_to_deliver_count = len(
+        {r["sales_order"] for r in dispatches if r.get("sales_order")}
+        | {r["sales_order"] for r in active_res if r.get("sales_order")}
+    )
+
+    # 4. Recent accepted activity feed (`Senaste händelser`)
+    snaps = frappe.get_all(
+        "Document Snapshot",
+        fields=["name", "form_type", "source_name", "confirmed_at", "customer"],
+        order_by="confirmed_at desc",
+        limit_page_length=8,
+    )
+    recent_activity = [
+        {
+            "title": {
+                "Sales Order": "Försäljningsorder bekräftad",
+                "Trial Order": "Testorder bekräftad",
+                "Trial Settlement": "Testavstämning bekräftad",
+                "Exchange": "Byte bekräftat",
+            }.get(s.get("form_type"), "Dokument bekräftat"),
+            "reference": s.get("source_name"),
+            "timestamp": str(s.get("confirmed_at") or ""),
+            "kind": s.get("form_type"),
+        }
+        for s in snaps
+    ]
+
+    # 5. Your van (`Din bil`) Pocket & Mini totals
+    van_wh = profile.get("assigned_van") or "Van - Sales 1 - LV"
+    van_bins = frappe.get_all("Bin", filters={"warehouse": van_wh}, fields=["item_code", "actual_qty"])
+    item_types = {
+        it["item_code"]: it.get("custom_type")
+        for it in frappe.get_all("Item", fields=["item_code", "custom_type"])
+    }
+    van_pocket = 0
+    van_mini = 0
+    for b in van_bins:
+        q = int(round(float(b.get("actual_qty") or 0)))
+        t = item_types.get(b.get("item_code"))
+        if t == "Pocket":
+            van_pocket += q
+        elif t == "Mini":
+            van_mini += q
+
+    return {
+        "kpis": {
+            "followups_today": followups_today,
+            "active_trials": active_trials_count,
+            "orders_to_deliver": orders_to_deliver_count,
+        },
+        "planned_followups": planned_followups,
+        "recent_activity": recent_activity,
+        "van": {
+            "warehouse": van_wh,
+            "pocket_qty": van_pocket,
+            "mini_qty": van_mini,
+        },
+    }
+
+
+@frappe.whitelist()
 @require_crm_permission("can_manage_users")
 def list_user_permissions() -> list[dict[str, Any]]:
     """Return all CRM User Permission records for View 30."""

@@ -1,0 +1,28 @@
+{
+ "actions": [],
+ "creation": "2026-12-27 15:25:00.000000",
+ "doctype": "DocType",
+ "editable_grid": 1,
+ "engine": "InnoDB",
+ "field_order": ["item_code", "item_name", "item_type", "qty", "is_tester", "is_damaged", "damage_reason"],
+ "fields": [
+  {"fieldname": "item_code", "fieldtype": "Link", "in_list_view": 1, "label": "Item", "options": "Item", "reqd": 1},
+  {"fieldname": "item_name", "fieldtype": "Data", "label": "Item Name"},
+  {"fieldname": "item_type", "fieldtype": "Select", "in_list_view": 1, "label": "Base Category", "options": "Pocket\nMini", "reqd": 1},
+  {"fieldname": "qty", "fieldtype": "Float", "in_list_view": 1, "label": "Incoming Qty", "reqd": 1},
+  {"default": "0", "fieldname": "is_tester", "fieldtype": "Check", "in_list_view": 1, "label": "Tester (Testare)"},
+  {"default": "0", "fieldname": "is_damaged", "fieldtype": "Check", "in_list_view": 1, "label": "Damaged (Skadad)"},
+  {"fieldname": "damage_reason", "fieldtype": "Data", "label": "Damage Reason (e.g. Tillverkningsfel)"}
+ ],
+ "istable": 1,
+ "links": [],
+ "modified": "2026-12-27 15:25:00.000000",
+ "modified_by": "Administrator",
+ "module": "MiniPerfumes CRM",
+ "name": "Product Exchange In Item",
+ "owner": "Administrator",
+ "permissions": [],
+ "sort_field": "idx",
+ "sort_order": "ASC",
+ "states": []
+}

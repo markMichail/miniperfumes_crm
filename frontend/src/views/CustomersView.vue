@@ -21,6 +21,14 @@ const activeSubTab = ref("overview");
 const saveNotice = ref("");
 const saveError = ref("");
 
+// Live Customer Sub-Tab state (Phase 3 & 5)
+const customerStands = ref([]);
+const customerDocs = ref([]);
+const customerBills = ref([]);
+const billingScope = ref("shop");
+const countForm = reactive({ item_code: "", qty: 12, notes: "" });
+const allProducts = ref([]);
+
 // New Company + First Shop modal (View 09)
 const showNewModal = ref(false);
 const dupResult = ref(null);
@@ -84,12 +92,91 @@ async function selectShop(name) {
       { customer: name },
       { httpMethod: "GET" }
     );
+    await loadCustomerActivity(name, profile.value?.company?.name);
   } catch (err) {
     saveError.value = err?.message || "Kunde inte öppna kundkort.";
   } finally {
     loadingProfile.value = false;
   }
 }
+
+async function loadCustomerActivity(shopName, companyName) {
+  const [st, docs, bills] = await Promise.all([
+    callCrmApi("miniperfumes_crm.api.orders.list_customer_stands", { customer: shopName }, { httpMethod: "GET" }).catch(() => []),
+    callCrmApi("miniperfumes_crm.api.orders.get_document_history", { customer: shopName }, { httpMethod: "GET" }).catch(() => []),
+    callCrmApi(
+      "miniperfumes_crm.api.orders.list_billing_records",
+      billingScope.value === "company" && companyName ? { company: companyName } : { customer: shopName },
+      { httpMethod: "GET" }
+    ).catch(() => []),
+  ]);
+  customerStands.value = st || [];
+  customerDocs.value = docs || [];
+  customerBills.value = bills || [];
+}
+
+async function toggleBillingScope(scope) {
+  billingScope.value = scope;
+  if (profile.value?.shop?.name) {
+    customerBills.value = await callCrmApi(
+      "miniperfumes_crm.api.orders.list_billing_records",
+      scope === "company" && profile.value?.company?.name
+        ? { company: profile.value.company.name }
+        : { customer: profile.value.shop.name },
+      { httpMethod: "GET" }
+    ).catch(() => []);
+  }
+}
+
+async function saveBillingUpdate(bill, patch) {
+  saveNotice.value = "Sparar fakturauppgift…";
+  try {
+    await callCrmApi("miniperfumes_crm.api.orders.update_billing_record", {
+      billing_name: bill.name,
+      ...patch,
+    });
+    saveNotice.value = "Fakturastatus uppdaterad ✓";
+    await toggleBillingScope(billingScope.value);
+  } catch (err) {
+    saveError.value = err?.message || "Kunde inte uppdatera faktura.";
+  }
+}
+
+async function submitPhysicalCount() {
+  if (!profile.value?.shop?.name || !countForm.item_code) return;
+  try {
+    const res = await callCrmApi("miniperfumes_crm.api.routes.record_physical_shop_count", {
+      customer: profile.value.shop.name,
+      items: [{ item_code: countForm.item_code, qty: countForm.qty }],
+      notes: countForm.notes,
+    });
+    saveNotice.value = `Fysisk butiksräkning sparad (${res.count_date}) ✓`;
+    countForm.notes = "";
+    await selectShop(profile.value.shop.name);
+  } catch (err) {
+    saveError.value = err?.message || "Kunde inte spara fysisk räkning.";
+  }
+}
+
+const salesHistoryTotals = computed(() => {
+  const byCurr = { SEK: 0, DKK: 0 };
+  const seen = new Set();
+  for (const d of customerDocs.value) {
+    if (seen.has(d.source_name)) continue;
+    seen.add(d.source_name);
+    try {
+      const payload = JSON.parse(d.snapshot_json || "{}");
+      if (d.form_type === "Sales Order") {
+        byCurr[d.currency] = Math.round(((byCurr[d.currency] || 0) + Number(payload.totals?.net_total || 0)) * 100) / 100;
+      } else if (d.form_type === "Trial Settlement") {
+        byCurr[d.currency] = Math.round(((byCurr[d.currency] || 0) + Number(payload.chargeable_net_total || 0)) * 100) / 100;
+      }
+    } catch {
+      // ignore malformed snapshot json
+    }
+  }
+  return byCurr;
+});
 
 async function saveCompanyField(field, value) {
   if (!profile.value?.company?.name || !hasPerm("can_edit_customers")) return;
@@ -225,7 +312,12 @@ watch(
   }
 );
 
-onMounted(loadCustomers);
+onMounted(() => {
+  loadCustomers();
+  callCrmApi("miniperfumes_crm.api.products.list_products", {}, { httpMethod: "GET" })
+    .then((p) => { allProducts.value = p || []; })
+    .catch(() => {});
+});
 </script>
 
 <template>
@@ -594,8 +686,117 @@ onMounted(loadCustomers);
                 </div>
               </div>
 
-              <div v-else class="text-sm text-[#6b6e65] py-3">
-                Denna flik kopplas till transaktions- och ställhistorik i Fas 3 (leveranser, öppna ställ, dokumentversioner och interna fakturor).
+              <!-- Tab 2: Produkter & ställ (Independent Stand Custody + Physical Shop Count) -->
+              <div v-else-if="activeSubTab === 'stands'" class="space-y-4 text-xs">
+                <div class="flex items-center justify-between">
+                  <span class="font-semibold text-[#1c1e1a]">Fysiska ställ i butiken ({{ customerStands.length }})</span>
+                  <span class="text-[#6b6e65]">Senaste fysiska räkning: {{ profile.shop.custom_last_physical_count_date || "Ej utförd" }}</span>
+                </div>
+                <div v-if="!customerStands.length" class="text-[#6b6e65] py-2">Inga registrerade v2-ställ ännu.</div>
+                <div v-else class="space-y-2">
+                  <div v-for="st in customerStands" :key="st.name" class="p-3 rounded-xl border border-[#efefe9] flex flex-wrap items-center justify-between gap-2">
+                    <div>
+                      <div class="font-semibold text-sm">{{ st.stand_label }} · {{ st.container_template }}</div>
+                      <div class="text-[#6b6e65]">Order: {{ st.source_order }} <span v-if="st.trial_end_date">· Test slut {{ st.trial_end_date }}</span></div>
+                    </div>
+                    <Badge :theme="st.custody_status === 'On Trial' ? 'orange' : 'green'" variant="subtle">{{ st.custody_status }}</Badge>
+                  </div>
+                </div>
+
+                <div class="p-3 rounded-xl bg-[#f8f8f5] border border-[#ecece6] space-y-2">
+                  <div class="font-semibold text-[#1c1e1a]">Registrera separat fysisk butiksräkning</div>
+                  <div class="grid grid-cols-1 sm:grid-cols-12 gap-2">
+                    <select v-model="countForm.item_code" class="sm:col-span-5 rounded-lg border border-[#e5e6df] bg-white px-2 py-1.5">
+                      <option value="">Välj produkt…</option>
+                      <option v-for="p in allProducts" :key="p.item_code" :value="p.item_code">{{ p.item_code }} — {{ p.item_name }}</option>
+                    </select>
+                    <input v-model.number="countForm.qty" type="number" min="0" class="sm:col-span-2 rounded-lg border border-[#e5e6df] bg-white px-2 py-1.5" />
+                    <input v-model="countForm.notes" placeholder="Notering…" class="sm:col-span-3 rounded-lg border border-[#e5e6df] bg-white px-2 py-1.5" />
+                    <Button class="sm:col-span-2" size="sm" variant="solid" @click="submitPhysicalCount">Spara</Button>
+                  </div>
+                </div>
+              </div>
+
+              <!-- Tab 3: Order & dokument (Immutable Revisions + Beställ igen) -->
+              <div v-else-if="activeSubTab === 'orders'" class="space-y-2 text-xs">
+                <div v-if="!customerDocs.length" class="text-[#6b6e65] py-2">Inga bekräftade dokument ännu.</div>
+                <div v-for="doc in customerDocs" :key="doc.name" class="p-3 rounded-xl border border-[#efefe9] flex flex-wrap items-center justify-between gap-2">
+                  <div>
+                    <div class="font-semibold text-sm">{{ doc.source_name }} · Rev {{ doc.revision_number }}</div>
+                    <div class="text-[#6b6e65]">{{ doc.form_type }} · {{ doc.confirmed_at }} · Signerad av {{ doc.signer_name }}</div>
+                  </div>
+                  <div class="flex items-center gap-2">
+                    <Badge theme="gray" variant="subtle">{{ doc.currency }}</Badge>
+                    <Button
+                      v-if="doc.form_type === 'Sales Order' || doc.form_type === 'Trial Order'"
+                      size="sm"
+                      variant="subtle"
+                      @click="router.push({ path: '/forsaljning', query: { tab: 'sales', reorder: doc.source_name } })"
+                    >
+                      Beställ igen
+                    </Button>
+                  </div>
+                </div>
+              </div>
+
+              <!-- Tab 4: Fakturor (Shop / Company Scope + Manual Fortnox Ref & Payment Status) -->
+              <div v-else-if="activeSubTab === 'invoices'" class="space-y-3 text-xs">
+                <div class="flex items-center justify-between">
+                  <div class="flex gap-1.5">
+                    <button type="button" @click="toggleBillingScope('shop')" :class="['px-2.5 py-1 rounded-lg border', billingScope === 'shop' ? 'bg-[#1c1e1a] text-white border-[#1c1e1a]' : 'border-[#e5e6df]']">Denna butik</button>
+                    <button v-if="profile.company" type="button" @click="toggleBillingScope('company')" :class="['px-2.5 py-1 rounded-lg border', billingScope === 'company' ? 'bg-[#1c1e1a] text-white border-[#1c1e1a]' : 'border-[#e5e6df]']">Hela företaget</button>
+                  </div>
+                  <span class="text-[#6b6e65]">Manuell Fortnox-uppföljning (blockerar ej sälj)</span>
+                </div>
+                <div v-if="!customerBills.length" class="text-[#6b6e65] py-2">Inga interna fakturaunderlag ännu.</div>
+                <div v-for="b in customerBills" :key="b.name" class="p-3 rounded-xl border border-[#efefe9] space-y-2">
+                  <div class="flex flex-wrap items-center justify-between gap-2">
+                    <div>
+                      <div class="font-semibold text-sm">{{ b.source_name }} · {{ b.net_total }} {{ b.currency }}</div>
+                      <div class="text-[#6b6e65]">Fakturadatum {{ b.invoice_date }} · Förfall {{ b.due_date }} ({{ b.payment_terms_days }} dgr netto)</div>
+                    </div>
+                    <Badge :theme="b.payment_status === 'Paid' ? 'green' : b.payment_status === 'Partially Paid' ? 'orange' : 'gray'" variant="subtle">{{ b.payment_status }}</Badge>
+                  </div>
+                  <div v-if="hasPerm('can_record_invoices_payments')" class="grid grid-cols-1 sm:grid-cols-3 gap-2 pt-1">
+                    <input
+                      :value="b.fortnox_invoice_ref || ''"
+                      placeholder="Fortnox fakturanr"
+                      class="rounded-lg border border-[#e5e6df] px-2.5 py-1"
+                      @change="saveBillingUpdate(b, { fortnox_invoice_ref: $event.target.value })"
+                    />
+                    <select
+                      :value="b.payment_status"
+                      class="rounded-lg border border-[#e5e6df] px-2.5 py-1"
+                      @change="saveBillingUpdate(b, { payment_status: $event.target.value })"
+                    >
+                      <option value="Unpaid">Obetald</option>
+                      <option value="Partially Paid">Delbetald</option>
+                      <option value="Paid">Betald</option>
+                    </select>
+                    <input
+                      type="number"
+                      :value="b.paid_amount || 0"
+                      placeholder="Betalt belopp"
+                      class="rounded-lg border border-[#e5e6df] px-2.5 py-1"
+                      @change="saveBillingUpdate(b, { paid_amount: Number($event.target.value) })"
+                    />
+                  </div>
+                </div>
+              </div>
+
+              <!-- Tab 5: Säljhistorik (Strict SEK / DKK Separation) -->
+              <div v-else class="space-y-3 text-xs">
+                <div class="grid grid-cols-2 gap-3">
+                  <div class="p-3 rounded-xl bg-[#f8f8f5] border border-[#ecece6]">
+                    <div class="text-[#6b6e65]">Bekräftad försäljning (SEK)</div>
+                    <div class="text-xl font-bold mt-1">{{ salesHistoryTotals.SEK }} SEK</div>
+                  </div>
+                  <div class="p-3 rounded-xl bg-[#f8f8f5] border border-[#ecece6]">
+                    <div class="text-[#6b6e65]">Bekräftad försäljning (DKK)</div>
+                    <div class="text-xl font-bold mt-1">{{ salesHistoryTotals.DKK }} DKK</div>
+                  </div>
+                </div>
+                <div class="text-[#6b6e65]">Räknar endast bekräftade försäljningsorder och debiterbara testavstämningar (senaste revision).</div>
               </div>
             </div>
           </div>

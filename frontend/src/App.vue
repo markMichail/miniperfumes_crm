@@ -1,7 +1,6 @@
 <script setup>
 import { computed, onMounted, ref } from "vue";
 import { useRoute, useRouter } from "vue-router";
-import { Badge, Button } from "frappe-ui";
 import { crmState, hasPerm, refreshCrmContext } from "./lib/context";
 
 const route = useRoute();
@@ -15,7 +14,7 @@ const workspaceNav = [
   { id: "customers", to: "/kunder", label: "Kunder", perm: "can_view_customers" },
   { id: "map", to: "/karta", label: "Karta & besök", perm: "can_view_customers" },
   { id: "stock", to: "/lager", label: "Lager", perm: "can_view_stock" },
-  { id: "deliveries", to: "/leveranser", label: "Att leverera", perm: "can_manage_deliveries" },
+  { id: "deliveries", to: "/leveranser", label: "Att leverera", perm: "can_manage_deliveries", showDeliverBadge: true },
   { id: "products", to: "/produkter", label: "Produkter & priser", perm: "can_edit_products_prices_presets" },
   { id: "reports", to: "/rapporter", label: "Rapporter", perm: "can_view_team_reports" },
   { id: "templates", to: "/dokument", label: "Dokument & utskick", perm: "can_edit_documents_emails" },
@@ -57,7 +56,7 @@ onMounted(refreshCrmContext);
 </script>
 
 <template>
-  <div class="min-h-screen flex bg-[#f5f5f2] text-[#1c1e1a]">
+  <div class="min-h-screen flex bg-[#f6f6f2] text-[#1c1e1a] antialiased">
     <!-- Mobile backdrop -->
     <div
       v-if="mobileMenuOpen"
@@ -68,27 +67,27 @@ onMounted(refreshCrmContext);
     <!-- Persistent Swedish Sidebar (DESIGNFÖRSLAG 10) -->
     <aside
       :class="[
-        'fixed lg:static inset-y-0 left-0 z-40 w-60 shrink-0 bg-white border-r border-[#e5e6df] flex flex-col justify-between p-4 transition-transform lg:translate-x-0',
+        'fixed lg:static inset-y-0 left-0 z-40 w-[236px] shrink-0 bg-[#fbfbf9] border-r border-[#ecece6] flex flex-col justify-between px-3.5 py-5 transition-transform lg:translate-x-0',
         mobileMenuOpen ? 'translate-x-0' : '-translate-x-full',
       ]"
     >
-      <div class="overflow-y-auto">
+      <div class="overflow-y-auto pr-0.5">
         <button
           type="button"
-          class="w-full flex items-center gap-2.5 px-2 pb-5 border-b border-[#e5e6df] text-left"
+          class="w-full flex items-center gap-2.5 px-2 pb-5 text-left"
           @click="navigate('/')"
         >
-          <div class="w-8 h-8 rounded-full bg-[#b5c935] text-[#1c1e1a] font-bold flex items-center justify-center text-sm shrink-0">
+          <div class="w-8 h-8 rounded-full bg-[#c1d33f] text-[#1c1e1a] font-bold flex items-center justify-center text-sm shrink-0">
             m.
           </div>
           <div>
-            <div class="text-sm font-semibold leading-tight">MiniPerfumes.se</div>
-            <div class="text-[10px] tracking-wider uppercase text-[#6b6e65]">Team &amp; Butik</div>
+            <div class="text-[13px] font-semibold leading-tight text-[#1c1e1a]">MiniPerfumes.se</div>
+            <div class="text-[9.5px] tracking-[0.14em] uppercase text-[#8a8d82] mt-0.5">Team &amp; Butiker</div>
           </div>
         </button>
 
-        <div class="mt-5">
-          <div class="px-2 mb-2 text-[10px] font-semibold tracking-wider uppercase text-[#6b6e65]">
+        <div class="mt-3">
+          <div class="px-2.5 mb-2 text-[10px] font-semibold tracking-[0.12em] uppercase text-[#93968b]">
             Arbetsplats
           </div>
           <nav class="space-y-0.5">
@@ -98,19 +97,38 @@ onMounted(refreshCrmContext);
               type="button"
               @click="navigate(item.to)"
               :class="[
-                'w-full text-left px-3 py-2 rounded-lg text-sm transition-colors flex items-center justify-between',
+                'w-full text-left px-2.5 py-2 rounded-lg text-[13px] transition-colors flex items-center justify-between gap-2',
                 activeNav === item.id
-                  ? 'bg-[#f3f6df] text-[#1c1e1a] font-semibold'
-                  : 'text-[#4a4d45] hover:bg-[#f5f5f2]',
+                  ? 'bg-[#f1f5dc] text-[#1c1e1a] font-semibold'
+                  : 'text-[#52554c] hover:bg-[#f1f1ec] hover:text-[#1c1e1a]',
               ]"
             >
-              <span>{{ item.label }}</span>
+              <span class="flex items-center gap-2.5 min-w-0">
+                <!-- Minimalist 1.5px stroke icons matching DESIGNFÖRSLAG 10 -->
+                <svg v-if="item.id === 'home'" class="w-4 h-4 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M3 10.5 12 3l9 7.5"/><path d="M5 9.5V20h14V9.5"/><path d="M9.5 20v-6h5v6"/></svg>
+                <svg v-else-if="item.id === 'sales'" class="w-4 h-4 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="3" width="16" height="18" rx="2"/><path d="M8 8h8M8 12h8M8 16h5"/></svg>
+                <svg v-else-if="item.id === 'customers'" class="w-4 h-4 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><circle cx="9" cy="8" r="3"/><path d="M3 19a6 6 0 0 1 12 0"/><circle cx="17" cy="9" r="2.5"/><path d="M16.5 14a4.5 4.5 0 0 1 4.5 5"/></svg>
+                <svg v-else-if="item.id === 'map'" class="w-4 h-4 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="m3 6 6-2 6 2 6-2v14l-6 2-6-2-6 2V6z"/><path d="M9 4v14M15 6v14"/></svg>
+                <svg v-else-if="item.id === 'stock'" class="w-4 h-4 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="m12 3 9 4.5-9 4.5-9-4.5L12 3z"/><path d="M3 7.5v9L12 21l9-4.5v-9"/><path d="M12 12v9"/></svg>
+                <svg v-else-if="item.id === 'deliveries'" class="w-4 h-4 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M3 6h11v10H3z"/><path d="M14 10h4l3 3v3h-7z"/><circle cx="7.5" cy="17.5" r="1.8"/><circle cx="17.5" cy="17.5" r="1.8"/></svg>
+                <svg v-else-if="item.id === 'products'" class="w-4 h-4 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="4" width="7" height="7" rx="1.5"/><rect x="13" y="4" width="7" height="7" rx="1.5"/><rect x="4" y="13" width="7" height="7" rx="1.5"/><rect x="13" y="13" width="7" height="7" rx="1.5"/></svg>
+                <svg v-else-if="item.id === 'reports'" class="w-4 h-4 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="4" width="16" height="16" rx="2"/><path d="M8 15v-3M12 15V9M16 15v-5"/></svg>
+                <svg v-else-if="item.id === 'templates'" class="w-4 h-4 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M14 3H6a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V9z"/><path d="M14 3v6h6M8 13h8M8 17h5"/></svg>
+                <svg v-else class="w-4 h-4 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M18 8a6 6 0 1 0-12 0c0 7-3 8-3 8h18s-3-1-3-8"/><path d="M10.3 20a2 2 0 0 0 3.4 0"/></svg>
+                <span class="truncate">{{ item.label }}</span>
+              </span>
+              <span
+                v-if="item.showDeliverBadge && crmState.ordersToDeliverCount > 0"
+                class="text-[11px] font-semibold px-1.5 py-0.5 rounded-md bg-[#eeeee8] text-[#4a4d45]"
+              >
+                {{ crmState.ordersToDeliverCount }}
+              </span>
             </button>
           </nav>
         </div>
 
         <div v-if="visibleAdminNav.length" class="mt-6">
-          <div class="px-2 mb-2 text-[10px] font-semibold tracking-wider uppercase text-[#6b6e65]">
+          <div class="px-2.5 mb-2 text-[10px] font-semibold tracking-[0.12em] uppercase text-[#93968b]">
             Administration
           </div>
           <nav class="space-y-0.5">
@@ -120,83 +138,103 @@ onMounted(refreshCrmContext);
               type="button"
               @click="navigate(item.to)"
               :class="[
-                'w-full text-left px-3 py-2 rounded-lg text-sm transition-colors',
+                'w-full text-left px-2.5 py-2 rounded-lg text-[13px] transition-colors flex items-center gap-2.5',
                 activeNav === item.id
-                  ? 'bg-[#f3f6df] text-[#1c1e1a] font-semibold'
-                  : 'text-[#4a4d45] hover:bg-[#f5f5f2]',
+                  ? 'bg-[#f1f5dc] text-[#1c1e1a] font-semibold'
+                  : 'text-[#52554c] hover:bg-[#f1f1ec] hover:text-[#1c1e1a]',
               ]"
             >
-              {{ item.label }}
+              <svg v-if="item.id === 'users'" class="w-4 h-4 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="m9 12 2 2 4-4"/></svg>
+              <svg v-else class="w-4 h-4 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>
+              <span>{{ item.label }}</span>
             </button>
           </nav>
         </div>
       </div>
 
-      <div class="pt-4 border-t border-[#e5e6df] flex items-center justify-between gap-2">
-        <div class="flex items-center gap-2.5 min-w-0">
-          <div class="w-8 h-8 rounded-full bg-[#f3f6df] border border-[#dce4a8] text-[#1c1e1a] text-xs font-semibold flex items-center justify-center shrink-0">
-            {{ userInitials }}
+      <div class="pt-4 border-t border-[#ecece6] space-y-3">
+        <div class="px-2 text-[11px] text-[#7b7e73] leading-snug">
+          <div class="flex items-center gap-1.5">
+            <span class="text-[#7c9221]">✓</span>
+            <span>{{ crmState.online ? "Ansluten till ERPNext" : "Offline · lokala utkast" }}</span>
           </div>
-          <div class="min-w-0 text-xs">
-            <div class="font-medium text-[#1c1e1a] truncate">
-              {{ crmState.context?.user?.full_name || "Användare" }}
-            </div>
-            <div class="text-[#6b6e65] truncate">
-              {{ crmState.context?.role_template || "CRM" }}
-            </div>
+          <div class="text-[10px] text-[#9b9e93] pl-4">
+            {{ crmState.context?.settings?.outbound_email_enabled ? "Utskick aktiverat" : "Utskick pausat (säkert läge)" }}
           </div>
         </div>
-        <a
-          href="/app"
-          title="Öppna ERPNext Desk"
-          class="text-[11px] text-[#6b6e65] hover:text-[#1c1e1a] shrink-0"
-        >
-          Desk
-        </a>
+
+        <div class="px-1.5 flex items-center justify-between gap-2">
+          <div class="flex items-center gap-2.5 min-w-0">
+            <div class="w-8 h-8 rounded-full bg-[#eeeee8] text-[#1c1e1a] text-xs font-semibold flex items-center justify-center shrink-0">
+              {{ userInitials }}
+            </div>
+            <div class="min-w-0 text-xs">
+              <div class="font-semibold text-[#1c1e1a] truncate">
+                {{ crmState.context?.user?.full_name || "Användare" }}
+              </div>
+              <div class="text-[11px] text-[#7b7e73] truncate">
+                {{ crmState.context?.role_template || "CRM" }}
+              </div>
+            </div>
+          </div>
+          <a
+            href="/app"
+            title="Öppna ERPNext Desk"
+            class="p-1.5 rounded-lg text-[#7b7e73] hover:text-[#1c1e1a] hover:bg-[#eeeee8] shrink-0"
+          >
+            <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/><path d="M16 17l5-5-5-5"/><path d="M21 12H9"/></svg>
+          </a>
+        </div>
       </div>
     </aside>
 
     <!-- Main Workspace -->
     <div class="flex-1 flex flex-col min-w-0">
-      <header class="h-14 bg-white border-b border-[#e5e6df] px-4 lg:px-6 flex items-center justify-between gap-3 sticky top-0 z-20">
-        <div class="flex items-center gap-3 flex-1 max-w-xl">
+      <!-- Top Bar matching DESIGNFÖRSLAG 10 (seamless canvas header) -->
+      <header class="h-16 bg-[#f6f6f2] px-5 lg:px-8 flex items-center justify-between gap-4 sticky top-0 z-20">
+        <div class="flex items-center gap-3 flex-1 max-w-md">
           <button
             type="button"
-            class="lg:hidden px-2 py-1.5 rounded-lg border border-[#e5e6df] text-xs font-medium"
+            class="lg:hidden px-2.5 py-1.5 rounded-lg bg-white border border-[#e5e6df] text-xs font-medium"
             @click="mobileMenuOpen = !mobileMenuOpen"
           >
             Meny
           </button>
-          <form class="flex-1" @submit.prevent="submitGlobalSearch">
+          <form class="flex-1 relative" @submit.prevent="submitGlobalSearch">
+            <svg class="w-4 h-4 text-[#8d9084] absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>
             <input
               v-model="searchInput"
               type="search"
               placeholder="Sök butik, företag, org.nr eller order..."
-              class="w-full rounded-lg border border-[#e5e6df] bg-[#f8f8f5] px-3 py-1.5 text-sm focus:outline-none focus:border-[#b5c935] focus:bg-white"
+              class="w-full rounded-xl border border-transparent bg-[#ededeb] pl-9 pr-3.5 py-2 text-[13px] placeholder-[#8a8d82] focus:outline-none focus:border-[#c8d855] focus:bg-white transition-colors"
             />
           </form>
         </div>
 
-        <div class="flex items-center gap-2 shrink-0">
-          <Badge :theme="crmState.online ? 'green' : 'orange'" variant="subtle">
-            {{ crmState.online ? "Online" : "Offline" }}
-          </Badge>
-          <Badge
-            :theme="crmState.context?.settings?.outbound_email_enabled ? 'orange' : 'gray'"
-            variant="subtle"
-            class="hidden sm:inline-flex"
+        <div class="flex items-center gap-3.5 shrink-0">
+          <div class="flex items-center gap-1.5 text-xs text-[#6b6e65]">
+            <span :class="['w-2 h-2 rounded-full', crmState.online ? 'bg-[#6aa84f]' : 'bg-amber-500']" />
+            <span>{{ crmState.online ? "Online" : "Offline" }}</span>
+          </div>
+          <button
+            type="button"
+            title="Uppdatera data"
+            class="p-1.5 rounded-lg text-[#52554c] hover:bg-[#e8e8e2] transition-colors"
+            @click="refreshCrmContext"
           >
-            {{ crmState.context?.settings?.outbound_email_enabled ? "Utskick på" : "Utskick avstängt" }}
-          </Badge>
-          <Button variant="subtle" size="sm" @click="refreshCrmContext">Uppdatera</Button>
+            <svg class="w-[18px] h-[18px]" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M18 8a6 6 0 1 0-12 0c0 7-3 8-3 8h18s-3-1-3-8"/><path d="M10.3 20a2 2 0 0 0 3.4 0"/></svg>
+          </button>
+          <div class="w-8 h-8 rounded-full bg-[#e6e7e0] text-[#1c1e1a] text-xs font-semibold flex items-center justify-center">
+            {{ userInitials }}
+          </div>
         </div>
       </header>
 
-      <main class="flex-1 p-4 lg:p-6 max-w-7xl w-full mx-auto">
-        <div v-if="crmState.loading" class="bg-white border border-[#e5e6df] rounded-xl p-6 text-sm text-[#6b6e65]">
+      <main class="flex-1 px-5 pb-8 lg:px-8 max-w-[1260px] w-full mx-auto">
+        <div v-if="crmState.loading" class="bg-white border border-[#e7e7e0] rounded-2xl p-6 text-sm text-[#6b6e65]">
           Laddar MiniPerfumes CRM...
         </div>
-        <div v-else-if="crmState.error" class="bg-white border border-red-200 rounded-xl p-6 text-sm text-red-700">
+        <div v-else-if="crmState.error" class="bg-white border border-red-200 rounded-2xl p-6 text-sm text-red-700">
           {{ crmState.error }}
         </div>
         <router-view v-else />

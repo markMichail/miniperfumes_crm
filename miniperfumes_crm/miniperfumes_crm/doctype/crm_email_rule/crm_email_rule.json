@@ -1,0 +1,42 @@
+{
+ "actions": [],
+ "autoname": "format:CRULE-{#####}",
+ "creation": "2026-12-27 15:35:00.000000",
+ "doctype": "DocType",
+ "engine": "InnoDB",
+ "field_order": [
+  "rule_name",
+  "form_type",
+  "email_template",
+  "column_break_cond",
+  "event_name",
+  "delivery_method",
+  "country",
+  "is_enabled"
+ ],
+ "fields": [
+  {"fieldname": "rule_name", "fieldtype": "Data", "in_list_view": 1, "label": "Rule Name", "reqd": 1},
+  {"fieldname": "form_type", "fieldtype": "Select", "in_list_view": 1, "label": "Form Type", "options": "Trial Order\nSales Order\nTrial Settlement\nExchange", "reqd": 1},
+  {"fieldname": "email_template", "fieldtype": "Link", "in_list_view": 1, "label": "Email Template", "options": "CRM Email Template", "reqd": 1},
+  {"fieldname": "column_break_cond", "fieldtype": "Column Break"},
+  {"default": "on_confirm", "fieldname": "event_name", "fieldtype": "Select", "in_list_view": 1, "label": "Trigger Event", "options": "on_confirm\non_dispatch\non_receipt\non_amend", "reqd": 1},
+  {"default": "Any", "fieldname": "delivery_method", "fieldtype": "Select", "label": "Delivery Method", "options": "Any\nLevererat på plats\nLevereras senare\nSkickas med frakt"},
+  {"default": "Any", "fieldname": "country", "fieldtype": "Select", "label": "Country", "options": "Any\nSweden\nDenmark"},
+  {"default": "1", "fieldname": "is_enabled", "fieldtype": "Check", "in_list_view": 1, "label": "Enabled"}
+ ],
+ "links": [],
+ "modified": "2026-12-27 15:35:00.000000",
+ "modified_by": "Administrator",
+ "module": "MiniPerfumes CRM",
+ "name": "CRM Email Rule",
+ "naming_rule": "Expression",
+ "owner": "Administrator",
+ "permissions": [
+  {"create": 1, "delete": 1, "read": 1, "role": "System Manager", "write": 1},
+  {"create": 1, "delete": 0, "read": 1, "role": "Manager", "write": 1}
+ ],
+ "sort_field": "modified",
+ "sort_order": "DESC",
+ "states": [],
+ "track_changes": 1
+}

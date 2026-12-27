@@ -6,6 +6,7 @@ export const crmState = reactive({
   error: null,
   context: null,
   locations: [],
+  ordersToDeliverCount: 0,
   online: typeof navigator !== "undefined" ? navigator.onLine : true,
   globalSearch: "",
 });
@@ -35,6 +36,12 @@ export async function refreshCrmContext() {
       } catch {
         crmState.locations = [{ name: "Main warehouse - LV", warehouse_name: "Main warehouse" }];
       }
+    }
+    try {
+      const dash = await callCrmApi("miniperfumes_crm.api.bootstrap.get_home_dashboard", {}, { httpMethod: "GET" });
+      crmState.ordersToDeliverCount = Number(dash?.kpis?.orders_to_deliver || 0);
+    } catch {
+      crmState.ordersToDeliverCount = 0;
     }
   } catch (err) {
     crmState.error = err?.message || "Kunde inte ladda CRM-kontext.";

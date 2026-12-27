@@ -1,0 +1,39 @@
+{
+ "actions": [],
+ "autoname": "format:CRVIEW-{#####}",
+ "creation": "2026-12-27 15:45:00.000000",
+ "doctype": "DocType",
+ "engine": "InnoDB",
+ "field_order": [
+  "user",
+  "report_type",
+  "view_name",
+  "is_default",
+  "filters_json",
+  "columns_json"
+ ],
+ "fields": [
+  {"fieldname": "user", "fieldtype": "Link", "in_list_view": 1, "label": "User", "options": "User", "reqd": 1},
+  {"default": "orders", "fieldname": "report_type", "fieldtype": "Select", "in_list_view": 1, "label": "Report Type", "options": "orders\nsales\ntrials\nsettlements\nstock", "reqd": 1},
+  {"fieldname": "view_name", "fieldtype": "Data", "in_list_view": 1, "label": "View Name", "reqd": 1},
+  {"default": "0", "fieldname": "is_default", "fieldtype": "Check", "label": "Default View"},
+  {"fieldname": "filters_json", "fieldtype": "Long Text", "label": "Saved Filters JSON"},
+  {"fieldname": "columns_json", "fieldtype": "Long Text", "label": "Selected & Ordered Columns JSON"}
+ ],
+ "links": [],
+ "modified": "2026-12-27 15:45:00.000000",
+ "modified_by": "Administrator",
+ "module": "MiniPerfumes CRM",
+ "name": "CRM Saved Report View",
+ "naming_rule": "Expression",
+ "owner": "Administrator",
+ "permissions": [
+  {"create": 1, "delete": 1, "read": 1, "role": "System Manager", "write": 1},
+  {"create": 1, "delete": 1, "read": 1, "role": "Manager", "write": 1},
+  {"create": 1, "delete": 1, "read": 1, "role": "Sales Person", "write": 1}
+ ],
+ "sort_field": "modified",
+ "sort_order": "DESC",
+ "states": [],
+ "track_changes": 0
+}

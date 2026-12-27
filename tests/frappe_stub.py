@@ -103,6 +103,19 @@ def install_frappe_stub():
                 "CRM Stock Reservation": {},
                 "CRM Delivery Dispatch": {},
                 "Warehouse Task": {},
+                "Sales Order": {},
+                "Customer Visit": {},
+                "Server Script": {},
+                "Customer Stand Custody": {},
+                "CRM Billing Record": {},
+                "CRM Trial Settlement": {},
+                "Product Exchange": {},
+                "Document Snapshot": {},
+                "CRM Document Template": {},
+                "CRM Email Template": {},
+                "CRM Email Rule": {},
+                "CRM Email Log": {},
+                "CRM Saved Report View": {},
             }
             self.singles: dict[str, dict[str, Any]] = {
                 "MiniPerfumes Settings": {
@@ -110,6 +123,8 @@ def install_frappe_stub():
                     "allowed_trial_days": "30,60",
                     "default_sales_payment_days": 30,
                     "default_settlement_payment_days": 10,
+                    "admin_email": "admin@miniperfumes.se",
+                    "delivery_manager_email": "delivery@miniperfumes.se",
                     "enable_outbound_email": 0,
                 }
             }
@@ -135,8 +150,11 @@ def install_frappe_stub():
         def get_single_value(self, doctype: str, fieldname: str):
             return self.singles.get(doctype, {}).get(fieldname)
 
-        def exists(self, doctype: str, name: str) -> bool:
-            return name in self.tables.get(doctype, {})
+        def exists(self, doctype: str, name_or_filters: str | dict[str, Any]) -> bool:
+            table = self.tables.get(doctype, {})
+            if isinstance(name_or_filters, dict):
+                return any(_matches_filters(row, name_or_filters) for row in table.values())
+            return name_or_filters in table
 
         def get_value(self, doctype: str, filters, fieldname, as_dict: bool = False):
             table = self.tables.get(doctype, {})
@@ -260,6 +278,9 @@ def install_frappe_stub():
         elif doctype == "Warehouse Task":
             if not (doc_obj.get("title") or "").strip():
                 raise ValidationError("Task title is required.")
+        elif doctype == "Document Snapshot":
+            if not doc_obj.is_new():
+                raise ValidationError("Document Snapshot is immutable and cannot be edited. Create a new revision instead.")
 
     def _make_doc_wrapper(doctype: str, initial: dict[str, Any] | None = None, is_new: bool = True):
         class _Doc(Document):
@@ -292,6 +313,31 @@ def install_frappe_stub():
                     name = data.get("name") or fake_db.next_name(doctype, "MAT-STE")
                 elif doctype == "Delivery Note":
                     name = data.get("name") or fake_db.next_name(doctype, "MAT-DN")
+                elif doctype == "Sales Order":
+                    prefix = "TMP" if "TMP" in str(data.get("naming_series") or "") else "MPS"
+                    name = data.get("name") or fake_db.next_name(doctype, prefix)
+                elif doctype == "Customer Visit":
+                    name = data.get("name") or fake_db.next_name(doctype, "VISIT")
+                elif doctype == "Customer Stand Custody":
+                    name = data.get("name") or fake_db.next_name(doctype, "CSTND")
+                elif doctype == "CRM Billing Record":
+                    name = data.get("name") or fake_db.next_name(doctype, "CBILL")
+                elif doctype == "CRM Trial Settlement":
+                    name = data.get("name") or fake_db.next_name(doctype, "CSET")
+                elif doctype == "Product Exchange":
+                    name = data.get("name") or fake_db.next_name(doctype, "CEXCH")
+                elif doctype == "Document Snapshot":
+                    name = data.get("name") or fake_db.next_name(doctype, "DSNAP")
+                elif doctype == "CRM Document Template":
+                    name = data.get("name") or fake_db.next_name(doctype, "CDTPL")
+                elif doctype == "CRM Email Template":
+                    name = data.get("name") or fake_db.next_name(doctype, "CETPL")
+                elif doctype == "CRM Email Rule":
+                    name = data.get("name") or fake_db.next_name(doctype, "CERUL")
+                elif doctype == "CRM Email Log":
+                    name = data.get("name") or fake_db.next_name(doctype, "CELOG")
+                elif doctype == "CRM Saved Report View":
+                    name = data.get("name") or fake_db.next_name(doctype, "CRVIEW")
                 else:
                     name = data.get("name") or fake_db.next_name(doctype, "DOC")
 

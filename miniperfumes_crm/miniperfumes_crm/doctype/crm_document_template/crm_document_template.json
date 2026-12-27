@@ -1,0 +1,52 @@
+{
+ "actions": [],
+ "autoname": "format:CDOC-{#####}",
+ "creation": "2026-12-27 15:35:00.000000",
+ "doctype": "DocType",
+ "engine": "InnoDB",
+ "field_order": [
+  "form_type",
+  "variant",
+  "language",
+  "title",
+  "column_break_meta",
+  "status",
+  "version_number",
+  "font_family",
+  "accent_color",
+  "layout_section",
+  "visible_fields_json",
+  "section_order_json",
+  "text_blocks_json"
+ ],
+ "fields": [
+  {"fieldname": "form_type", "fieldtype": "Select", "in_list_view": 1, "label": "Form Type", "options": "Trial Order\nSales Order\nTrial Settlement\nExchange", "reqd": 1},
+  {"default": "Customer Confirmation", "fieldname": "variant", "fieldtype": "Select", "in_list_view": 1, "label": "Document Variant", "options": "Customer Confirmation\nAdmin Invoice Basis", "reqd": 1},
+  {"default": "SV", "fieldname": "language", "fieldtype": "Select", "in_list_view": 1, "label": "Language", "options": "SV\nDA", "reqd": 1},
+  {"fieldname": "title", "fieldtype": "Data", "in_list_view": 1, "label": "Document Title", "reqd": 1},
+  {"fieldname": "column_break_meta", "fieldtype": "Column Break"},
+  {"default": "Draft", "fieldname": "status", "fieldtype": "Select", "in_list_view": 1, "label": "Status", "options": "Draft\nPublished\nArchived", "reqd": 1},
+  {"default": "1", "fieldname": "version_number", "fieldtype": "Int", "in_list_view": 1, "label": "Version #"},
+  {"default": "Inter", "fieldname": "font_family", "fieldtype": "Data", "label": "Font Family"},
+  {"default": "#b5c935", "fieldname": "accent_color", "fieldtype": "Data", "label": "Accent Color"},
+  {"fieldname": "layout_section", "fieldtype": "Section Break", "label": "No-Code Layout Configuration"},
+  {"fieldname": "visible_fields_json", "fieldtype": "Long Text", "label": "Visible Fields JSON"},
+  {"fieldname": "section_order_json", "fieldtype": "Long Text", "label": "Section Order JSON"},
+  {"fieldname": "text_blocks_json", "fieldtype": "Long Text", "label": "Headings & Custom Text Blocks JSON"}
+ ],
+ "links": [],
+ "modified": "2026-12-27 15:35:00.000000",
+ "modified_by": "Administrator",
+ "module": "MiniPerfumes CRM",
+ "name": "CRM Document Template",
+ "naming_rule": "Expression",
+ "owner": "Administrator",
+ "permissions": [
+  {"create": 1, "delete": 1, "read": 1, "role": "System Manager", "write": 1},
+  {"create": 1, "delete": 0, "read": 1, "role": "Manager", "write": 1}
+ ],
+ "sort_field": "modified",
+ "sort_order": "DESC",
+ "states": [],
+ "track_changes": 1
+}
