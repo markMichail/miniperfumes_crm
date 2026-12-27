@@ -20,3 +20,13 @@ COPY --from=frontend-builder --chown=frappe:frappe \
 
 RUN /home/frappe/frappe-bench/env/bin/pip install --no-cache-dir -e \
     /home/frappe/frappe-bench/apps/miniperfumes_crm
+
+# Auto-link miniperfumes_crm frontend assets on every container start (after sites volume mounts)
+USER root
+COPY docker/frontend-entrypoint.sh /tmp/frontend-entrypoint.sh
+RUN ORIG="$(command -v nginx-entrypoint.sh)" \
+    && mv "$ORIG" "${ORIG}.orig" \
+    && sed "s|__ORIG_ENTRYPOINT__|${ORIG}.orig|g" /tmp/frontend-entrypoint.sh > "$ORIG" \
+    && chmod +x "$ORIG" \
+    && rm -f /tmp/frontend-entrypoint.sh
+USER frappe
