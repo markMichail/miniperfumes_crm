@@ -63,14 +63,17 @@ def list_map_shops(
         limit_page_length=500,
     )
 
-    open_trial_shops = {
-        s["customer"]
-        for s in frappe.get_all(
-            "Customer Stand Custody",
-            filters={"custody_status": ["in", ["Pending Dispatch", "Dispatched", "On Trial"]]},
-            fields=["customer"],
-        )
-    }
+    try:
+        open_trial_shops = {
+            s["customer"]
+            for s in frappe.get_all(
+                "Customer Stand Custody",
+                filters={"custody_status": ["in", ["Pending Dispatch", "Dispatched", "On Trial"]]},
+                fields=["customer"],
+            )
+        }
+    except Exception:
+        open_trial_shops = set()
 
     needle = (search or "").strip().lower()
     result: list[dict[str, Any]] = []

@@ -9,6 +9,7 @@ import frappe
 from miniperfumes_crm.api.deliveries import get_settleable_trial_qty
 from miniperfumes_crm.api.orders import create_document_snapshot
 from miniperfumes_crm.permissions.guard import require_crm_permission
+from miniperfumes_crm.utils.doc_helpers import set_child_rows
 from miniperfumes_crm.utils.form_rules import (
     add_days_iso,
     compute_signed_content_hash,
@@ -48,7 +49,7 @@ def _get_previously_settled_map(trial_order: str) -> dict[str, float]:
     for row in prior_settlements:
         doc = frappe.get_doc("CRM Trial Settlement", row["name"])
         for it in doc.get("items") or []:
-            ic = it["item_code"]
+            ic = it.get("item_code")
             accounted = (
                 float(it.get("qty_sold_retained") or 0)
                 + float(it.get("qty_returned_saleable") or 0)
@@ -280,7 +281,7 @@ def confirm_trial_settlement(
             se_out.stock_entry_type = "Material Issue"
             se_out.company = COMPANY_NAME
             se_out.remarks = f"CRM Trial Settlement sold/missing consumption ({trial_order})"
-            se_out.items = consumed_rows
+            set_child_rows(se_out, "items", consumed_rows)
             se_out.insert(ignore_permissions=True)
             if hasattr(se_out, "submit"):
                 se_out.submit()
@@ -292,7 +293,7 @@ def confirm_trial_settlement(
             se_ret.stock_entry_type = "Material Transfer"
             se_ret.company = COMPANY_NAME
             se_ret.remarks = f"CRM Trial Settlement returns ({trial_order}) -> {return_location}"
-            se_ret.items = return_transfers
+            set_child_rows(se_ret, "items", return_transfers)
             se_ret.insert(ignore_permissions=True)
             if hasattr(se_ret, "submit"):
                 se_ret.submit()
@@ -323,7 +324,7 @@ def confirm_trial_settlement(
         tset.status = "Confirmed"
         tset.chargeable_net_total = chargeable_total
         tset.seller_comment = data.get("seller_comment") or ""
-        tset.items = reconciled_rows
+        set_child_rows(tset, "items", reconciled_rows)
         tset.insert(ignore_permissions=True)
 
         # Partial Trial Settlement: update ONLY explicitly settled stands (other stands stay On Trial!)

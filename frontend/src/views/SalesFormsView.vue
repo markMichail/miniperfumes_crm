@@ -308,17 +308,39 @@ async function lookupBarcode() {
   errorMsg.value = "";
   try {
     const res = await callCrmApi("miniperfumes_crm.api.presets.resolve_barcode_api", { barcode: code }, { httpMethod: "GET" });
-    if (res?.found && res.target_doctype === "Item") {
-      const prod = products.value.find((p) => p.item_code === res.target_name);
+    if (res?.found && res.kind === "item" && res.item) {
+      const it = res.item;
       barcodeConfirm.value = {
-        item_code: res.target_name,
-        item_name: prod?.item_name || res.target_name,
-        custom_type: prod?.custom_type || "Pocket",
-        rate: prod ? (draft.currency === "DKK" ? Number(prod.price_dkk || 0) : Number(prod.price_sek || 0)) : 0,
+        item_code: it.item_code || it.name,
+        item_name: it.item_name || it.item_code,
+        custom_type: it.custom_type || "Pocket",
+        rate: draft.currency === "DKK" ? Number(it.price_dkk || 0) : Number(it.price_sek || 0),
         qty: 12,
         tester_qty: 0,
       };
       barcodeInput.value = "";
+    } else if (res?.found && res.kind === "preset_version" && res.preset_version) {
+      const pv = res.preset_version;
+      draft.stands.push({
+        container_template: pv.container_template || "Pocket Small Stand",
+        stand_label: `${pv.order_preset} (${pv.config_barcode})`,
+        slots: pv.slots || [],
+      });
+      for (const s of pv.slots || []) {
+        const prod = products.value.find((p) => p.item_code === s.item_code);
+        const rate = prod ? (draft.currency === "DKK" ? Number(prod.price_dkk || 0) : Number(prod.price_sek || 0)) : 0;
+        draft.items.push({
+          item_code: s.item_code,
+          item_name: s.item_name || prod?.item_name || s.item_code,
+          custom_type: s.item_type || prod?.custom_type || "Pocket",
+          qty: Number(s.qty || 6),
+          tester_qty: Number(s.tester_qty || 0),
+          rate,
+        });
+      }
+      barcodeInput.value = "";
+      notice.value = `Ställstreckkod ${pv.config_barcode} inläst (${pv.order_preset}).`;
+      saveLocalDraft();
     } else {
       errorMsg.value = `Streckkod "${code}" hittades inte.`;
     }
@@ -729,7 +751,8 @@ onMounted(() => {
               <label class="mp-label">Leverans</label>
               <select v-model="draft.delivery_method" class="mp-input">
                 <option value="Levererat på plats">Levererat på plats</option>
-                <option value="Skickas (PostNord / lager)">Skickas (PostNord / lager)</option>
+                <option value="Skickas med frakt">Skickas med frakt (PostNord / lager)</option>
+                <option value="Levereras senare">Levereras senare</option>
               </select>
             </div>
             <div v-if="activeTab === 'trial'">

@@ -11,6 +11,7 @@ from miniperfumes_crm.miniperfumes_crm.doctype.miniperfumes_settings.miniperfume
     parse_allowed_trial_days,
 )
 from miniperfumes_crm.permissions.guard import require_crm_permission
+from miniperfumes_crm.utils.doc_helpers import set_child_rows
 from miniperfumes_crm.utils.form_rules import (
     add_days_iso,
     calculate_v2_order_totals,
@@ -108,8 +109,13 @@ def _confirm_order_core(
     stands = order_data.get("stands") or []
     signed_date = (order_data.get("signed_date") or _today())[:10]
     source_wh = (order_data.get("source_warehouse") or MAIN_SALEABLE_WAREHOUSE).strip()
-    delivery_method = (order_data.get("delivery_method") or "Levererat på plats").strip()
-    is_on_spot = delivery_method in ("Levererat på plats", "Levereras direkt")
+    raw_delivery = (order_data.get("delivery_method") or "Levererat på plats").strip()
+    delivery_method = (
+        "Levererat på plats"
+        if raw_delivery in ("Levererat på plats", "Levereras direkt")
+        else ("Levereras senare" if raw_delivery == "Levereras senare" else "Skickas med frakt")
+    )
+    is_on_spot = delivery_method == "Levererat på plats"
 
     shop_snap, comp_snap = _freeze_customer_snapshot(customer)
     country = (comp_snap or {}).get("country") or shop_snap.get("territory") or "Sweden"
@@ -184,32 +190,42 @@ def _confirm_order_core(
     so.delivery_date = signed_date
     so.currency = currency
     so.selling_price_list = price_list
+    if currency != "SEK":
+        so.conversion_rate = float(order_data.get("conversion_rate") or 1.0)
+        so.plc_conversion_rate = float(order_data.get("conversion_rate") or 1.0)
     so.set_warehouse = source_wh
     so.custom_crm_version = "v2"
+    so.custom_approval_status = "Approved"
     so.custom_order_type = "Test order" if is_trial else "Direct sales order"
     so.naming_series = "TMP.YY.MM.DD.##" if is_trial else "MPS.YY.MM.DD.##"
     so.custom_delivery_method = delivery_method
     so.custom_discount_amount = totals["fixed_discount"]
-    so.custom_discount_percentage = f"{int(totals['percentage_discount'])}%"
+    pct_int = int(round(totals["percentage_discount"]))
+    so.custom_discount_percentage = f"{pct_int}%" if pct_int in (0, 5, 10) else "0%"
+    so.apply_discount_on = "Net Total"
     so.discount_amount = totals["total_discount"]
     so.net_total = totals["net_total"]
     so.grand_total = totals["net_total"]
     so.custom_linked_visit = linked_visit
     so.custom_signer_name = order_data.get("signer_name") or ""
     so.custom_seller_comment = order_data.get("seller_comment") or ""
-    so.items = [
-        {
-            "item_code": r["item_code"],
-            "item_name": r.get("item_name") or r["item_code"],
-            "qty": float(r["qty"]),
-            "rate": float(r.get("rate") or 0),
-            "warehouse": source_wh,
-            "uom": "Nos",
-            "stock_uom": "Nos",
-            "conversion_factor": 1,
-        }
-        for r in items
-    ]
+    set_child_rows(
+        so,
+        "items",
+        [
+            {
+                "item_code": r["item_code"],
+                "item_name": r.get("item_name") or r["item_code"],
+                "qty": float(r["qty"]),
+                "rate": float(r.get("rate") or 0),
+                "warehouse": source_wh,
+                "uom": "Nos",
+                "stock_uom": "Nos",
+                "conversion_factor": 1,
+            }
+            for r in items
+        ],
+    )
     so.insert(ignore_permissions=True)
     if hasattr(so, "submit"):
         so.submit()

@@ -6,6 +6,7 @@ from typing import Any
 import frappe
 
 from miniperfumes_crm.permissions.guard import require_crm_permission
+from miniperfumes_crm.utils.doc_helpers import set_child_rows
 from miniperfumes_crm.utils.idempotency import run_idempotent
 from miniperfumes_crm.utils.reservations import (
     ACTIVE_RESERVATION_STATUSES,
@@ -45,19 +46,23 @@ def _post_transfer(source_wh: str, target_wh: str, items: list[dict[str, Any]], 
     se.stock_entry_type = "Material Transfer"
     se.company = COMPANY_NAME
     se.remarks = remarks
-    se.items = [
-        {
-            "item_code": r["item_code"],
-            "qty": float(r["qty"]),
-            "s_warehouse": source_wh,
-            "t_warehouse": target_wh,
-            "uom": "Nos",
-            "stock_uom": "Nos",
-            "conversion_factor": 1,
-            "allow_zero_valuation_rate": 1,
-        }
-        for r in items
-    ]
+    set_child_rows(
+        se,
+        "items",
+        [
+            {
+                "item_code": r["item_code"],
+                "qty": float(r["qty"]),
+                "s_warehouse": source_wh,
+                "t_warehouse": target_wh,
+                "uom": "Nos",
+                "stock_uom": "Nos",
+                "conversion_factor": 1,
+                "allow_zero_valuation_rate": 1,
+            }
+            for r in items
+        ],
+    )
     se.insert(ignore_permissions=True)
     if hasattr(se, "submit"):
         se.submit()
@@ -286,7 +291,7 @@ def dispatch_order(
         disp.status = "Dispatched"
         disp.dispatch_stock_entry = se.name
         disp.comments = comments
-        disp.items = normalized_items
+        set_child_rows(disp, "items", normalized_items)
         disp.insert(ignore_permissions=True)
 
         result: dict[str, Any] = {
@@ -359,10 +364,9 @@ def _confirm_receipt_internal(
     }
 
     move_items: list[dict[str, Any]] = []
-    updated_rows: list[dict[str, Any]] = []
     for row in disp.get("items") or []:
-        ic = row["item_code"]
-        dispatched_qty = float(row["qty"])
+        ic = row.get("item_code")
+        dispatched_qty = float(row.get("qty") or 0)
         dispatched_testers = float(row.get("tester_qty") or 0)
         if ic in rec_override:
             rec_qty = rec_override[ic]["qty"]
@@ -378,12 +382,13 @@ def _confirm_receipt_internal(
         if rec_testers < 0 or rec_testers > rec_qty + 1e-6:
             frappe.throw(f"Confirmed received testers ({rec_testers}) cannot exceed received qty ({rec_qty}).")
 
-        new_row = {
-            **row,
-            "received_qty": rec_qty,
-            "received_tester_qty": rec_testers,
-        }
-        updated_rows.append(new_row)
+        if hasattr(row, "set"):
+            row.set("received_qty", rec_qty)
+            row.set("received_tester_qty", rec_testers)
+        else:
+            row["received_qty"] = rec_qty
+            row["received_tester_qty"] = rec_testers
+
         if rec_qty > 0:
             move_items.append({"item_code": ic, "qty": rec_qty, "so_detail": row.get("so_detail") or ""})
 
@@ -409,25 +414,28 @@ def _confirm_receipt_internal(
             dn.company = COMPANY_NAME
             dn.set_warehouse = transit_wh
             dn.custom_crm_version = "v2"
-            dn.items = [
-                {
-                    "item_code": m["item_code"],
-                    "qty": m["qty"],
-                    "warehouse": transit_wh,
-                    "against_sales_order": disp.sales_order,
-                    "so_detail": m["so_detail"],
-                    "uom": "Nos",
-                    "stock_uom": "Nos",
-                    "conversion_factor": 1,
-                }
-                for m in move_items
-            ]
+            set_child_rows(
+                dn,
+                "items",
+                [
+                    {
+                        "item_code": m["item_code"],
+                        "qty": m["qty"],
+                        "warehouse": transit_wh,
+                        "against_sales_order": disp.sales_order,
+                        "so_detail": m["so_detail"],
+                        "uom": "Nos",
+                        "stock_uom": "Nos",
+                        "conversion_factor": 1,
+                    }
+                    for m in move_items
+                ],
+            )
             dn.insert(ignore_permissions=True)
             if hasattr(dn, "submit"):
                 dn.submit()
             dn_name = dn.name
 
-    disp.items = updated_rows
     disp.status = "Received"
     disp.received_by = user
     disp.received_at = _now_str()
@@ -499,7 +507,7 @@ def get_settleable_trial_qty(sales_order: str) -> dict[str, dict[str, float]]:
     for row in dispatches:
         disp = frappe.get_doc("CRM Delivery Dispatch", row["name"])
         for it in disp.get("items") or []:
-            ic = it["item_code"]
+            ic = it.get("item_code")
             rec = float(it.get("received_qty") or 0)
             rec_t = float(it.get("received_tester_qty") or 0)
             entry = totals.setdefault(ic, {"received_qty": 0.0, "received_tester_qty": 0.0})
@@ -593,28 +601,28 @@ def correct_delivery(
 
         receipt_back_items: list[dict[str, Any]] = []
         issue_extra_items: list[dict[str, Any]] = []
-        updated_rows: list[dict[str, Any]] = []
 
         for row in disp.get("items") or []:
-            ic = row["item_code"]
+            ic = row.get("item_code")
             if ic not in adj_map:
-                updated_rows.append(row)
                 continue
 
             old_rec = float(row.get("received_qty") or 0)
             new_rec = adj_map[ic]
-            if new_rec < 0 or new_rec > float(row["qty"]) + 1e-6:
+            dispatched_qty = float(row.get("qty") or 0)
+            if new_rec < 0 or new_rec > dispatched_qty + 1e-6:
                 frappe.throw(
-                    f"Corrected received qty ({new_rec}) for '{ic}' must be between 0 and dispatched qty ({row['qty']})."
+                    f"Corrected received qty ({new_rec}) for '{ic}' must be between 0 and dispatched qty ({dispatched_qty})."
                 )
             diff = round(new_rec - old_rec, 6)
-            updated_rows.append({**row, "received_qty": new_rec})
+            if hasattr(row, "set"):
+                row.set("received_qty", new_rec)
+            else:
+                row["received_qty"] = new_rec
 
             if diff < 0:
-                # Over-recorded delivery -> return excess back to source warehouse via compensating entry
                 receipt_back_items.append({"item_code": ic, "qty": abs(diff)})
             elif diff > 0:
-                # Under-recorded delivery -> issue additional qty from source warehouse
                 issue_extra_items.append({"item_code": ic, "qty": diff})
 
         correction_entries: list[str] = []
@@ -632,18 +640,22 @@ def correct_delivery(
                 se.stock_entry_type = "Material Receipt"
                 se.company = COMPANY_NAME
                 se.remarks = f"CRM Compensating Delivery Correction ({dispatch_name}) | Reason: {clean_reason}"
-                se.items = [
-                    {
-                        "item_code": r["item_code"],
-                        "qty": r["qty"],
-                        "t_warehouse": source_wh,
-                        "uom": "Nos",
-                        "stock_uom": "Nos",
-                        "conversion_factor": 1,
-                        "allow_zero_valuation_rate": 1,
-                    }
-                    for r in receipt_back_items
-                ]
+                set_child_rows(
+                    se,
+                    "items",
+                    [
+                        {
+                            "item_code": r["item_code"],
+                            "qty": r["qty"],
+                            "t_warehouse": source_wh,
+                            "uom": "Nos",
+                            "stock_uom": "Nos",
+                            "conversion_factor": 1,
+                            "allow_zero_valuation_rate": 1,
+                        }
+                        for r in receipt_back_items
+                    ],
+                )
                 se.insert(ignore_permissions=True)
                 if hasattr(se, "submit"):
                     se.submit()
@@ -663,24 +675,27 @@ def correct_delivery(
                 se.stock_entry_type = "Material Issue"
                 se.company = COMPANY_NAME
                 se.remarks = f"CRM Compensating Delivery Correction ({dispatch_name}) | Reason: {clean_reason}"
-                se.items = [
-                    {
-                        "item_code": r["item_code"],
-                        "qty": r["qty"],
-                        "s_warehouse": source_wh,
-                        "uom": "Nos",
-                        "stock_uom": "Nos",
-                        "conversion_factor": 1,
-                        "allow_zero_valuation_rate": 1,
-                    }
-                    for r in issue_extra_items
-                ]
+                set_child_rows(
+                    se,
+                    "items",
+                    [
+                        {
+                            "item_code": r["item_code"],
+                            "qty": r["qty"],
+                            "s_warehouse": source_wh,
+                            "uom": "Nos",
+                            "stock_uom": "Nos",
+                            "conversion_factor": 1,
+                            "allow_zero_valuation_rate": 1,
+                        }
+                        for r in issue_extra_items
+                    ],
+                )
                 se.insert(ignore_permissions=True)
                 if hasattr(se, "submit"):
                     se.submit()
             correction_entries.append(se.name)
 
-        disp.items = updated_rows
         disp.status = "Corrected"
         disp.correction_reason = clean_reason
         if correction_entries:

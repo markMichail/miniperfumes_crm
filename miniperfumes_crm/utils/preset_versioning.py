@@ -7,6 +7,7 @@ from typing import Any
 import frappe
 
 from miniperfumes_crm.utils.barcodes import assert_barcode_globally_unique
+from miniperfumes_crm.utils.doc_helpers import set_child_rows
 
 
 def normalize_preset_slots(
@@ -177,7 +178,7 @@ def ensure_preset_version(
     pv.price_sek = float(preset_doc.get("custom_price") or 0)
     pv.price_dkk = float(preset_doc.get("custom_price_dkk") or 0)
     pv.is_current = 1
-    pv.slots = normalized_slots
+    set_child_rows(pv, "slots", normalized_slots)
     pv.insert(ignore_permissions=True)
 
     frappe.db.set_value(

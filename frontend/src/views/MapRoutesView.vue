@@ -24,6 +24,7 @@ const geoEdit = reactive({ open: false, customer: "", label: "", latitude: 0, lo
 
 async function loadShops() {
   loading.value = true;
+  errorMsg.value = "";
   try {
     shops.value = await callCrmApi(
       "miniperfumes_crm.api.routes.list_map_shops",
@@ -34,6 +35,9 @@ async function loadShops() {
       },
       { httpMethod: "GET" }
     );
+  } catch (err) {
+    shops.value = [];
+    errorMsg.value = err?.message || "Kunde inte hämta butiker för kartan.";
   } finally {
     loading.value = false;
   }
@@ -144,6 +148,7 @@ onMounted(loadShops);
         </div>
 
         <div v-if="loading" class="text-sm text-[#7c7f74] py-6">Laddar butiker…</div>
+        <div v-else-if="!shops.length" class="text-sm text-[#7c7f74] py-6">Inga butiker matchar sökningen eller filtret.</div>
         <div v-else class="divide-y divide-[#f2f2ec] max-h-[64vh] overflow-y-auto">
           <div v-for="s in shops" :key="s.name" class="py-3.5 flex flex-wrap items-center justify-between gap-3">
             <label class="flex items-start gap-3 cursor-pointer min-w-0">

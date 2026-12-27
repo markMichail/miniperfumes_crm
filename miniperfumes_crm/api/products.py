@@ -7,6 +7,7 @@ import frappe
 
 from miniperfumes_crm.permissions.guard import require_crm_permission
 from miniperfumes_crm.utils.barcodes import assert_barcode_globally_unique
+from miniperfumes_crm.utils.doc_helpers import set_child_rows
 from miniperfumes_crm.utils.idempotency import run_idempotent
 from miniperfumes_crm.utils.product_rules import (
     VALID_ITEM_RANGES,
@@ -57,10 +58,7 @@ def _set_primary_barcode(item_doc: Any, barcode: str) -> dict[str, Any]:
         exclude = item_doc.get("name") or item_doc.get("item_code")
         assert_barcode_globally_unique(clean, exclude_item=exclude)
 
-    if hasattr(item_doc, "set"):
-        item_doc.set("barcodes", [{"barcode": clean}] if clean else [])
-    else:
-        item_doc.barcodes = [{"barcode": clean}] if clean else []
+    set_child_rows(item_doc, "barcodes", [{"barcode": clean}] if clean else [])
     return {"before": old_code, "after": clean}
 
 

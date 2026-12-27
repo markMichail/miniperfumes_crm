@@ -406,7 +406,12 @@ onMounted(() => {
     <div v-if="showReceiveModal" class="fixed inset-0 bg-black/40 z-50 flex items-center justify-center p-4">
       <div class="bg-white rounded-2xl max-w-md w-full p-6 space-y-4">
         <h2 class="text-lg font-bold">Registrera inleverans ({{ location }})</h2>
-        <input v-model="receiveForm.item_code" placeholder="Artikelkod (t.ex. POCKET-369)" class="mp-input" />
+        <select v-model="receiveForm.item_code" class="mp-input">
+          <option value="">Välj artikel…</option>
+          <option v-for="row in stockData.items" :key="row.item_code" :value="row.item_code">
+            {{ row.item_code }} — {{ row.item_name }}
+          </option>
+        </select>
         <div class="grid grid-cols-2 gap-3">
           <input v-model.number="receiveForm.qty" type="number" min="1" placeholder="Antal" class="mp-input" />
           <select v-model="receiveForm.condition" class="mp-input">
@@ -427,7 +432,12 @@ onMounted(() => {
     <div v-if="showTransferModal" class="fixed inset-0 bg-black/40 z-50 flex items-center justify-center p-4">
       <div class="bg-white rounded-2xl max-w-md w-full p-6 space-y-4">
         <h2 class="text-lg font-bold">Flytta varor från {{ location }}</h2>
-        <input v-model="transferForm.item_code" placeholder="Artikelkod" class="mp-input" />
+        <select v-model="transferForm.item_code" class="mp-input">
+          <option value="">Välj artikel…</option>
+          <option v-for="row in stockData.items" :key="row.item_code" :value="row.item_code">
+            {{ row.item_code }} — {{ row.item_name }} (Tillg: {{ row.available_qty }})
+          </option>
+        </select>
         <input v-model.number="transferForm.qty" type="number" min="1" placeholder="Antal" class="mp-input" />
         <div class="grid grid-cols-2 gap-3">
           <select v-model="transferForm.target_location" class="mp-input">

@@ -169,12 +169,15 @@ def get_home_dashboard() -> dict[str, Any]:
         for c in with_followup[:3]
     ]
 
-    # 2. Active trials (V2 Customer Stand Custody + legacy open Test Orders)
-    v2_stands = frappe.get_all(
-        "Customer Stand Custody",
-        filters={"custody_status": ["in", ["Pending Dispatch", "Dispatched", "On Trial"]]},
-        fields=["source_order"],
-    )
+    # 2. Active trials (V2 Customer Stand Custody)
+    try:
+        v2_stands = frappe.get_all(
+            "Customer Stand Custody",
+            filters={"custody_status": ["in", ["Pending Dispatch", "Dispatched", "On Trial"]]},
+            fields=["source_order"],
+        )
+    except Exception:
+        v2_stands = []
     open_trial_orders = {s["source_order"] for s in v2_stands if s.get("source_order")}
     active_trials_count = len(open_trial_orders)
 
@@ -195,12 +198,15 @@ def get_home_dashboard() -> dict[str, Any]:
     )
 
     # 4. Recent accepted activity feed (`Senaste händelser`)
-    snaps = frappe.get_all(
-        "Document Snapshot",
-        fields=["name", "form_type", "source_name", "confirmed_at", "customer"],
-        order_by="confirmed_at desc",
-        limit_page_length=8,
-    )
+    try:
+        snaps = frappe.get_all(
+            "Document Snapshot",
+            fields=["name", "form_type", "source_name", "confirmed_at", "customer"],
+            order_by="confirmed_at desc",
+            limit_page_length=8,
+        )
+    except Exception:
+        snaps = []
     recent_activity = [
         {
             "title": {

@@ -19,12 +19,25 @@ def install_frappe_stub():
     class ValidationError(Exception):
         pass
 
+    CHILD_TABLE_FIELDS = frozenset(
+        {"items", "outgoing_items", "incoming_items", "barcodes", "slots", "comments", "preset_items"}
+    )
+
     class Document:
         def __init__(self, **kwargs):
             self._is_new = False
             self._before_save = None
             for k, v in kwargs.items():
-                setattr(self, k, v)
+                if k in CHILD_TABLE_FIELDS and isinstance(v, list):
+                    wrapped = [
+                        (r if isinstance(r, Document) else Document(**copy.deepcopy(r)))
+                        if isinstance(r, (dict, Document))
+                        else r
+                        for r in v
+                    ]
+                    setattr(self, k, wrapped)
+                else:
+                    setattr(self, k, v)
 
         def is_new(self) -> bool:
             return bool(self._is_new)
@@ -33,17 +46,55 @@ def install_frappe_stub():
             return getattr(self, key, default)
 
         def set(self, key: str, value: Any) -> None:
-            setattr(self, key, value)
+            if key in CHILD_TABLE_FIELDS and isinstance(value, list):
+                wrapped = []
+                for r in value:
+                    if isinstance(r, Document):
+                        wrapped.append(r)
+                    elif isinstance(r, dict):
+                        child = Document(**copy.deepcopy(r))
+                        child._is_new = True
+                        wrapped.append(child)
+                    else:
+                        wrapped.append(r)
+                setattr(self, key, wrapped)
+            else:
+                setattr(self, key, value)
+
+        def append(self, key: str, value: dict[str, Any] | Document) -> "Document":
+            existing = getattr(self, key, None)
+            if existing is None:
+                existing = []
+                setattr(self, key, existing)
+            child = value if isinstance(value, Document) else Document(**copy.deepcopy(value))
+            child._is_new = True
+            existing.append(child)
+            return child
+
+        def __getitem__(self, key: str) -> Any:
+            return getattr(self, key)
 
         def get_doc_before_save(self):
             return self._before_save
 
         def as_dict(self) -> dict[str, Any]:
-            return {
-                k: copy.deepcopy(v)
-                for k, v in self.__dict__.items()
-                if not k.startswith("_")
-            }
+            out: dict[str, Any] = {}
+            for k, v in self.__dict__.items():
+                if k.startswith("_"):
+                    continue
+                if isinstance(v, list):
+                    out[k] = [r.as_dict() if isinstance(r, Document) else copy.deepcopy(r) for r in v]
+                else:
+                    out[k] = copy.deepcopy(v)
+            return out
+
+    def _assert_real_frappe_child_rows(doc_obj: Any) -> None:
+        """Mirror real Frappe 16: raw dicts in child tables crash with `'dict' object has no attribute 'is_new'`."""
+        for field in CHILD_TABLE_FIELDS:
+            rows = getattr(doc_obj, field, None)
+            if isinstance(rows, list):
+                for row in rows:
+                    row.is_new()
 
     def _matches_filters(row: dict[str, Any], filters: dict[str, Any] | None) -> bool:
         if not filters:
@@ -285,6 +336,7 @@ def install_frappe_stub():
     def _make_doc_wrapper(doctype: str, initial: dict[str, Any] | None = None, is_new: bool = True):
         class _Doc(Document):
             def insert(self, ignore_permissions=False):
+                _assert_real_frappe_child_rows(self)
                 data = self.as_dict()
                 if doctype == "CRM Idempotency Key":
                     name = data.get("idempotency_key")
@@ -359,6 +411,7 @@ def install_frappe_stub():
             def save(self, ignore_permissions=False):
                 if self._is_new:
                     return self.insert(ignore_permissions=ignore_permissions)
+                _assert_real_frappe_child_rows(self)
                 _apply_doctype_validate(doctype, self)
                 if hasattr(self, "validate"):
                     self.validate()

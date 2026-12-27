@@ -8,6 +8,7 @@ import frappe
 
 from miniperfumes_crm.api.orders import create_document_snapshot
 from miniperfumes_crm.permissions.guard import require_crm_permission
+from miniperfumes_crm.utils.doc_helpers import set_child_rows
 from miniperfumes_crm.utils.form_rules import (
     compute_signed_content_hash,
     resolve_or_create_visit,
@@ -153,18 +154,22 @@ def confirm_product_exchange(
         se_out.stock_entry_type = "Material Issue"
         se_out.company = COMPANY_NAME
         se_out.remarks = f"CRM Exchange OUT to {customer}"
-        se_out.items = [
-            {
-                "item_code": r["item_code"],
-                "qty": r["qty"],
-                "s_warehouse": source_wh,
-                "uom": "Nos",
-                "stock_uom": "Nos",
-                "conversion_factor": 1,
-                "allow_zero_valuation_rate": 1,
-            }
-            for r in normalized_out
-        ]
+        set_child_rows(
+            se_out,
+            "items",
+            [
+                {
+                    "item_code": r["item_code"],
+                    "qty": r["qty"],
+                    "s_warehouse": source_wh,
+                    "uom": "Nos",
+                    "stock_uom": "Nos",
+                    "conversion_factor": 1,
+                    "allow_zero_valuation_rate": 1,
+                }
+                for r in normalized_out
+            ],
+        )
         se_out.insert(ignore_permissions=True)
         if hasattr(se_out, "submit"):
             se_out.submit()
@@ -196,7 +201,7 @@ def confirm_product_exchange(
         se_in.stock_entry_type = "Material Receipt"
         se_in.company = COMPANY_NAME
         se_in.remarks = f"CRM Exchange IN from {customer} -> {return_loc}"
-        se_in.items = in_se_items
+        set_child_rows(se_in, "items", in_se_items)
         se_in.insert(ignore_permissions=True)
         if hasattr(se_in, "submit"):
             se_in.submit()
@@ -227,8 +232,8 @@ def confirm_product_exchange(
         exch.monetary_difference = 0.0
         exch.status = "Confirmed"
         exch.seller_comment = data.get("seller_comment") or ""
-        exch.outgoing_items = normalized_out
-        exch.incoming_items = normalized_in
+        set_child_rows(exch, "outgoing_items", normalized_out)
+        set_child_rows(exch, "incoming_items", normalized_in)
         exch.insert(ignore_permissions=True)
 
         snap = create_document_snapshot(

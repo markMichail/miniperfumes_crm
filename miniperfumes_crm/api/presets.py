@@ -7,6 +7,7 @@ import frappe
 
 from miniperfumes_crm.permissions.guard import require_crm_permission
 from miniperfumes_crm.utils.barcodes import resolve_barcode
+from miniperfumes_crm.utils.doc_helpers import set_child_rows
 from miniperfumes_crm.utils.idempotency import run_idempotent
 from miniperfumes_crm.utils.preset_versioning import ensure_preset_version
 from miniperfumes_crm.utils.stand_rules import validate_container_template_split
@@ -199,10 +200,7 @@ def save_preset(
                 setattr(doc, field, data[field])
 
         if "preset_items" in data and data["preset_items"] is not None:
-            if hasattr(doc, "set"):
-                doc.set("preset_items", data["preset_items"])
-            else:
-                doc.preset_items = data["preset_items"]
+            set_child_rows(doc, "preset_items", data["preset_items"])
 
         if is_existing:
             doc.save(ignore_permissions=True)

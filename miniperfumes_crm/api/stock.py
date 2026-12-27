@@ -6,6 +6,7 @@ from typing import Any
 import frappe
 
 from miniperfumes_crm.permissions.guard import require_crm_permission
+from miniperfumes_crm.utils.doc_helpers import set_child_rows
 from miniperfumes_crm.utils.idempotency import run_idempotent
 from miniperfumes_crm.utils.reservations import (
     get_available_qty,
@@ -37,9 +38,10 @@ def _create_and_submit_stock_entry(
     se.stock_entry_type = purpose
     se.company = COMPANY_NAME
     if posting_date:
+        se.set_posting_time = 1
         se.posting_date = posting_date
     se.remarks = remarks
-    se.items = items
+    set_child_rows(se, "items", items)
     se.insert(ignore_permissions=True)
     if hasattr(se, "submit"):
         se.submit()

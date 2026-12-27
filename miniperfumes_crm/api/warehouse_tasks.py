@@ -8,6 +8,7 @@ from miniperfumes_crm.miniperfumes_crm.doctype.warehouse_task.warehouse_task imp
     VALID_TASK_STATUSES,
 )
 from miniperfumes_crm.permissions.guard import require_crm_permission
+from miniperfumes_crm.utils.doc_helpers import append_child_row, set_child_rows
 
 
 def _now_str() -> str:
@@ -67,7 +68,7 @@ def create_warehouse_task(
     doc.item_code = item_code
     doc.reference_doctype = reference_doctype
     doc.reference_name = reference_name
-    doc.comments = []
+    set_child_rows(doc, "comments", [])
     doc.insert(ignore_permissions=True)
     return {"task": doc.name, "status": doc.status}
 
@@ -106,8 +107,6 @@ def add_warehouse_task_comment(task_name: str, message: str) -> dict[str, Any]:
     doc = frappe.get_doc("Warehouse Task", task_name)
     user = getattr(getattr(frappe, "session", None), "user", None) or "Administrator"
     ts = _now_str()
-    comments = list(doc.get("comments") or [])
-    comments.append({"comment_by": user, "commented_at": ts, "message": clean})
-    doc.comments = comments
+    append_child_row(doc, "comments", {"comment_by": user, "commented_at": ts, "message": clean})
     doc.save(ignore_permissions=True)
-    return {"task": doc.name, "comment_count": len(comments), "comment_by": user, "commented_at": ts}
+    return {"task": doc.name, "comment_count": len(doc.get("comments") or []), "comment_by": user, "commented_at": ts}
